@@ -1,21 +1,27 @@
 <script module lang="ts">
-  import type { Vector3 } from 'three';
+  import type { Curve, Vector3 } from 'three';
 
   export interface Path {
-    from: Vector3;
-    to: Vector3;
-    /** Seconds to cross at normal speed. */
+    /** Route through the scene, sampled by arc length. */
+    curve: Curve<Vector3>;
+    /** Seconds to travel it at normal speed. */
     duration: number;
+    /** Tumble rates (rad/s) for drifting objects; ignored when `orient` is set. */
     spin: Vector3;
+    /** Point the object's +X along its direction of travel (flying objects). */
+    orient?: boolean;
+    /** Uniform scale, e.g. to keep a distant flyer legible. Default 1. */
+    scale?: number;
   }
 </script>
 
 <script lang="ts">
-  // Moves one object across the porthole along a straight path with a slow
-  // tumble. Hover slows it and shows its label; click selects it.
+  // Moves one object along its path: drifting objects tumble slowly, flying
+  // ones keep their nose along the direction of travel and bank into turns.
+  // Hover slows it and shows its label; click selects it.
   import { T, useTask } from '@threlte/core';
   import { HTML } from '@threlte/extras';
-  import { Group } from 'three';
+  import { Group, Quaternion, Vector3 as V3 } from 'three';
   import type { Entry } from '$lib/content/types';
   import { objects } from './objects/registry';
 
@@ -31,15 +37,37 @@
   let progress = 0;
   let hovered = $state(false);
   let speed = 1;
+  // Hit target grows with distance so far-off flyers stay clickable.
+  let reach = $state(1);
+
+  const FORWARD = new V3(1, 0, 0);
+  const tangent = new V3();
+  const ahead = new V3();
+  const heading = new Quaternion();
+  const bank = new Quaternion();
+  $effect(() => void group.scale.setScalar(path.scale ?? 1));
 
   useTask((delta) => {
     speed += ((hovered ? 0.15 : 1) - speed) * Math.min(1, delta * 3);
-    progress += (delta * speed) / path.duration;
-    group.position.lerpVectors(path.from, path.to, progress);
-    const tumble = (spec.spin ?? 1) * delta * speed;
-    group.rotation.x += path.spin.x * tumble;
-    group.rotation.y += path.spin.y * tumble;
-    group.rotation.z += path.spin.z * tumble;
+    progress = Math.min(1, progress + (delta * speed) / path.duration);
+    path.curve.getPointAt(progress, group.position);
+
+    if (path.orient) {
+      path.curve.getTangentAt(progress, tangent);
+      path.curve.getTangentAt(Math.min(1, progress + 0.02), ahead);
+      heading.setFromUnitVectors(FORWARD, tangent);
+      // Roll into the turn: sideways change of heading, seen from above.
+      const turn = tangent.x * ahead.z - tangent.z * ahead.x;
+      bank.setFromAxisAngle(FORWARD, Math.max(-0.6, Math.min(0.6, turn * 25)));
+      group.quaternion.slerp(heading.multiply(bank), Math.min(1, delta * 4));
+    } else {
+      const tumble = (spec.spin ?? 1) * delta * speed;
+      group.rotation.x += path.spin.x * tumble;
+      group.rotation.y += path.spin.y * tumble;
+      group.rotation.z += path.spin.z * tumble;
+    }
+
+    reach = Math.max(1, -group.position.z / 12) / (path.scale ?? 1);
     if (progress >= 1) ondone();
   });
 
@@ -57,7 +85,7 @@
     onpointerleave={() => (hovered = false)}
     onclick={() => onselect(entry.slug)}
   >
-    <T.SphereGeometry args={[spec.radius * 1.6, 12, 8]} />
+    <T.SphereGeometry args={[spec.radius * 1.6 * reach, 12, 8]} />
     <T.MeshBasicMaterial visible={false} />
   </T.Mesh>
   {#if hovered}

@@ -8,6 +8,8 @@ export interface ObjectSpec {
   radius: number;
   /** Tumble multiplier; 0 keeps the object facing the camera. Default 1. */
   spin?: number;
+  /** 'drift' (default) tumbles across the view; 'flight' flies purposeful routes. */
+  motion?: 'drift' | 'flight';
 }
 
 /** One component per drifting object. Swap Placeholder for the real model. */

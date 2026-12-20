@@ -129,13 +129,18 @@ export function createFleet() {
     const since = time - p.tAssign;
     const arrival = since - agent.transfer;
     // Slew into the braking burn, then acquire the moving slot's heading.
-    if (since <= BURN) setHeading(pose, x.dv1);
-    else {
+    if (since <= 0) {
+      pose.quaternion.identity();
+      setHeading(turn, x.dv1);
+      pose.quaternion.slerp(turn.quaternion, MathUtils.smoothstep(since, -1.2, 0));
+    } else {
       const velocity =
         arrival < 0
           ? propagate({ r: p.depart[i].r, v: x.v0 }, N, since).v
           : targets[p.match[i]](time).v;
       setHeading(pose, velocity);
+      setHeading(turn, x.dv1);
+      pose.quaternion.slerp(turn.quaternion, 1 - MathUtils.smoothstep(since, BURN, BURN + 0.45));
       setHeading(turn, x.dv2);
       const weight =
         MathUtils.smoothstep(arrival, -1.2, 0) *
@@ -160,7 +165,11 @@ export function createFleet() {
     for (const mesh of meshes) {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.material.opacity = visible;
-      mesh.material.transparent = mesh === plume || visible < 1;
+      const transparent = mesh === plume || visible < 1;
+      if (mesh.material.transparent !== transparent) {
+        mesh.material.transparent = transparent;
+        mesh.material.needsUpdate = true;
+      }
     }
   }
 

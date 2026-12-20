@@ -26,12 +26,22 @@
   import { ship } from './hover.svelte';
   import { objects } from './objects/registry';
 
+  import { SwarmOrbit } from './objects/swarm/orbit';
+  import OrbitLine from './objects/swarm/OrbitLine.svelte';
+
   let {
+    orbitColor,
     entry,
     path,
     ondone,
     onselect
-  }: { entry: Entry; path: Path; ondone: () => void; onselect: (slug: string) => void } = $props();
+  }: {
+    orbitColor: string;
+    entry: Entry;
+    path: Path;
+    ondone: () => void;
+    onselect: (slug: string) => void;
+  } = $props();
 
   const spec = $derived(objects[entry.object as ObjectId]);
   const group = new Group();
@@ -80,6 +90,9 @@
   });
 </script>
 
+{#if path.curve instanceof SwarmOrbit}
+  <OrbitLine position={group.position} color={orbitColor} />
+{/if}
 <T is={group}>
   <spec.component />
   <!-- Generous invisible hit target: moving things are hard to click. -->

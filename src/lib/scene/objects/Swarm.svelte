@@ -93,7 +93,7 @@
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(size * scale / -mv.z, 3.5, 40.0);
+        gl_PointSize = clamp(size * scale / -mv.z, 9.0, 40.0);
         vTint = tint;
       }`,
     fragmentShader: /* glsl */ `
@@ -162,7 +162,8 @@
   /** Is the swarm's centre well inside the view (not at the porthole's edge)? */
   function inView() {
     root.getWorldPosition(here).project(camera.current);
-    return here.z < 1 && Math.abs(here.x) < 0.42 && Math.abs(here.y) < 0.5;
+    // Allow the starting cluster to clear the manifest on the left.
+    return here.z < 1 && here.x > -0.25 && here.x < 0.42 && Math.abs(here.y) < 0.5;
   }
 
   const smooth = (e0: number, e1: number, x: number) => {
@@ -266,7 +267,7 @@
 
 {#if tagOn}
   <!-- Comms tag: an incoming-message flicker above the swarm. -->
-  <HTML position={[0, 1.35, 0]} center pointerEvents="none">
+  <HTML position={[0, 1.52, 0]} center pointerEvents="none">
     <p class="label comms" aria-hidden="true">
       <span class="dot"></span>Performing maneuver
     </p>

@@ -1,10 +1,14 @@
 <script lang="ts">
   // Everything inside the ship: hull and desk, the hologram manifest, the
-  // figurine, the polaroids on the glass, and the arm with its panel.
+  // figurine, the polaroids on the glass, and the arm with its projector: the
+  // selected entry's scan stands on it, its reading panel beside.
   import { T } from '@threlte/core';
   import type { Snippet } from 'svelte';
   import type { Entry } from '$lib/content/types';
+  import type { PlanetKind } from '../planet/params';
+  import { dataColor } from '$lib/theme/tokens';
   import { ship } from '../hover.svelte';
+  import Scan from '../select/Scan.svelte';
   import Arm from './Arm.svelte';
   import Bobblehead from './Bobblehead.svelte';
   import Figurine from './Figurine.svelte';
@@ -16,16 +20,26 @@
   let {
     entries,
     atmosphere,
-    panelOpen,
+    kind,
+    selected,
     panel,
     onselect
   }: {
     entries: Entry[];
     atmosphere: string;
-    panelOpen: boolean;
+    kind: PlanetKind;
+    selected: string | null;
     panel?: Snippet;
     onselect: (slug: string) => void;
   } = $props();
+
+  const color = $derived(dataColor[kind]);
+  // Keep the last entry while the arm retracts, so the scan doesn't blank first.
+  let shown = $state<Entry | null>(null);
+  $effect(() => {
+    const entry = entries.find((e) => e.slug === selected);
+    if (entry) shown = entry;
+  });
 
   // Personal objects on the desk and glass open their entries too.
   const places = ['Switzerland', 'London', 'New York', 'Boston'];
@@ -66,4 +80,10 @@
   </T.Group>
 {/each}
 
-<Arm open={panelOpen} children={panel} />
+{#snippet scan()}
+  {#if shown}
+    {#key shown.slug}<Scan entry={shown} {color} />{/key}
+  {/if}
+{/snippet}
+
+<Arm open={!!selected} {color} {scan} aside={panel} />

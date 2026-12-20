@@ -11,7 +11,8 @@
     planet: PlanetParams;
     entries: Entry[];
     onselect: (slug: string) => void;
-    panelOpen: boolean;
+    onrelease: () => void;
+    selected: string | null;
     panel?: Snippet;
   } = $props();
 </script>

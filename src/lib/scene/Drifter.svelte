@@ -12,20 +12,28 @@
     orient?: boolean;
     /** Uniform scale, e.g. to keep a distant flyer legible. Default 1. */
     scale?: number;
+    /**
+     * Station: the fraction of the route where a selected object that has not
+     * yet passed it comes to a stop in clear view and waits (a hailed object,
+     * or the swarm on its orbit). Past it, a selected object pauses in place.
+     */
+    stop?: number;
   }
 </script>
 
 <script lang="ts">
   // Moves one object along its path: drifting objects tumble slowly, flying
   // ones keep their nose along the direction of travel and bank into turns.
-  // Hover slows it and shows its label; click selects it.
-  import { T, useTask } from '@threlte/core';
-  import { HTML } from '@threlte/extras';
+  // Hover slows it and shows its label; click selects it. Selected, it
+  // station-keeps (drift or flight pauses) inside a target lock.
+  import { T, useTask, useThrelte } from '@threlte/core';
+  import { HTML, type IntersectionEvent } from '@threlte/extras';
   import { Group, Quaternion, Vector3 as V3 } from 'three';
   import type { Entry, ObjectId } from '$lib/content/types';
   import { ship } from './hover.svelte';
   import { objects } from './objects/registry';
-
+  import LockBox from './select/LockBox.svelte';
+  import { designation, selection } from './select/selection.svelte';
   import { SwarmOrbit } from './objects/swarm/orbit';
   import OrbitLine from './objects/swarm/OrbitLine.svelte';
 
@@ -34,21 +42,38 @@
     entry,
     path,
     ondone,
-    onselect
+    onselect,
+    onhail
   }: {
+    /** Colour of the swarm's orbit line (the planet's data colour). */
     orbitColor: string;
     entry: Entry;
     path: Path;
     ondone: () => void;
     onselect: (slug: string) => void;
+    /** Selected while out of view: ask to be flown in. */
+    onhail?: () => void;
   } = $props();
 
   const spec = $derived(objects[entry.object as ObjectId]);
   const group = new Group();
+  const body = new Group();
+  const { camera } = useThrelte();
   let progress = 0;
   let pointed = $state(false);
+  const selected = $derived(selection.slug === entry.slug);
+  // The lock holds once the object is in view: at once if it already was when
+  // selected, otherwise when it reaches its station.
+  let acquired = $state(false);
+  const locked = $derived(selected && acquired);
   // Hovered here, or its row in the hologram manifest.
-  const hovered = $derived(pointed || ship.hovered === entry.slug);
+  const hovered = $derived(!selected && (pointed || ship.hovered === entry.slug));
+  let wasSelected = false;
+  /** |NDC| beyond which an object counts as out of view. */
+  const VIEW_EDGE = 0.9;
+  /** How quickly (1/s) a selected object closes on its station. */
+  const STATION_RATE = 1.4;
+  const ndc = new V3();
   let speed = 1;
   // Hit target grows with distance so far-off flyers stay clickable.
   let reach = $state(1);
@@ -60,8 +85,26 @@
   const bank = new Quaternion();
 
   useTask((delta) => {
-    speed += ((hovered ? 0.15 : 1) - speed) * Math.min(1, delta * 3);
-    progress = Math.min(1, progress + (delta * speed) / path.duration);
+    if (selected !== wasSelected) {
+      ndc.copy(group.position).project(camera.current);
+      const inView = ndc.z < 1 && Math.abs(ndc.x) < VIEW_EDGE && Math.abs(ndc.y) < VIEW_EDGE;
+      acquired = selected && inView;
+      // Out of view with nowhere to stop in view: ask to be flown in.
+      if (selected && !inView && (path.stop === undefined || progress >= path.stop)) onhail?.();
+      wasSelected = selected;
+    }
+
+    const stopping = selected && path.stop !== undefined && progress < path.stop;
+    if (stopping) {
+      // Come about quickly and ease to a stop at the station point.
+      const left = path.stop! - progress;
+      progress += Math.min(left, left * (1 - Math.exp(-delta * STATION_RATE)) + delta * 0.002);
+      speed = 0;
+      if (path.stop! - progress < 0.002) acquired = true;
+    } else {
+      speed += ((selected ? 0 : hovered ? 0.15 : 1) - speed) * Math.min(1, delta * 3);
+      progress = Math.min(1, progress + (delta * speed) / path.duration);
+    }
     path.curve.getPointAt(progress, group.position);
 
     if (path.orient) {
@@ -73,7 +116,7 @@
       bank.setFromAxisAngle(FORWARD, Math.max(-0.6, Math.min(0.6, turn * 25)));
       group.quaternion.slerp(heading.multiply(bank), Math.min(1, delta * 4));
     } else {
-      const tumble = (spec.spin ?? 1) * delta * speed;
+      const tumble = (spec.spin ?? 1) * delta * (stopping ? 0.4 : speed);
       group.rotation.x += path.spin.x * tumble;
       group.rotation.y += path.spin.y * tumble;
       group.rotation.z += path.spin.z * tumble;
@@ -83,7 +126,7 @@
       path.curve instanceof SwarmOrbit ? path.curve.scaleAt(group.position.z) : (path.scale ?? 1);
     group.scale.setScalar(scale);
     reach = Math.max(1, -group.position.z / 12) / scale;
-    if (progress >= 1) ondone();
+    if (progress >= 1 && !selected) ondone();
   });
 
   $effect(() => {
@@ -98,16 +141,24 @@
   {/key}
 {/if}
 <T is={group}>
-  <spec.component />
+  <T is={body}><spec.component /></T>
   <!-- Generous invisible hit target: moving things are hard to click. -->
   <T.Mesh
     onpointerenter={() => ((pointed = true), (ship.hovered = entry.slug))}
     onpointerleave={() => ((pointed = false), (ship.hovered = null))}
-    onclick={() => onselect(entry.slug)}
+    onclick={(e: IntersectionEvent<MouseEvent>) => (e.stopPropagation(), onselect(entry.slug))}
   >
     <T.SphereGeometry args={[spec.radius * 1.6 * reach, 12, 8]} />
     <T.MeshBasicMaterial visible={false} />
   </T.Mesh>
+  {#if locked}
+    <LockBox
+      root={group}
+      {body}
+      radius={spec.radius}
+      label={designation(entry.order, entry.object)}
+    />
+  {/if}
   {#if hovered}
     <HTML center pointerEvents="none">
       <div class="tag">

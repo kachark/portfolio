@@ -26,14 +26,20 @@
     alongside,
     arrivalOf,
     COUNT,
+    holdAt,
     makeAgents,
     makeTargets,
     N,
+    nearestMatch,
     plan,
+    planCost,
     rng,
     transferOf,
-    type Plan
+    type Plan,
+    type Target
   } from './swarm/scenario';
+  import { toP, toR } from '$lib/components/maneuver/formation';
+  import { selection } from '../select/selection.svelte';
 
   const AMBER = new Color('#e2a65a');
   const BLUE = new Color('#9cc3e6');
@@ -55,6 +61,9 @@
   let seed = Math.floor(Math.random() * 1e9);
   const orbits = makeTargets(rng(seed++));
   const targets = orbits.map(alongside);
+  // The targets the current round flies to: the wheeling formation, or the
+  // slots of a formation commanded from the tactical plot (see below).
+  let roundTargets: Target[] = targets;
   let round: Plan = plan(targets, makeAgents(rng(seed++)), 0, PENDING);
   let pending = true;
   let roundEnd = Infinity;
@@ -173,9 +182,66 @@
     return t * t * (3 - 2 * t);
   };
 
+  // --- Commanded from the scan's tactical plot (select/TacticalPlot) --------
+  // A new command re-plans from where each craft is now: they hold station
+  // through the comms tag, then fly the optimal assignment to the drawn slots
+  // and hold there until the swarm is released.
+  let commandId = 0;
+  let slots: Vec3[] | null = null;
+  const ARC_SAMPLES = 24;
+
+  function follow(id: number, formation: [number, number][]) {
+    commandId = id;
+    slots = formation.map(toR);
+    const agents = round.agents.map((a, i) => ({
+      ...a,
+      start: { r: agentAt(round, roundTargets, i, time), v: [0, 0, 0] as Vec3 }
+    }));
+    roundTargets = slots.map(holdAt);
+    round = plan(roundTargets, agents, time, TAG_BEFORE);
+    pending = false;
+    roundEnd = Infinity;
+    dvMax = maxBurn(round);
+    const p = round;
+    selection.swarm.match = p.match;
+    selection.swarm.cost = {
+      optimal: planCost(p),
+      nearest: planCost(p, nearestMatch(p, roundTargets))
+    };
+    selection.swarm.arcs = p.agents.map((a, i) =>
+      Array.from({ length: ARC_SAMPLES + 1 }, (_, k) =>
+        toP(agentAt(p, roundTargets, i, p.tAssign + (k / ARC_SAMPLES) * a.transfer))
+      )
+    );
+  }
+
+  function command() {
+    const cmd = selection.command;
+    if (cmd && cmd.id !== commandId) follow(cmd.id, cmd.formation);
+    else if (!cmd && commandId) {
+      // Released: hold a moment, fade, and start a fresh round.
+      commandId = 0;
+      slots = null;
+      roundEnd = Math.max(time, arrivalOf(round)) + 2 + FADE;
+    }
+  }
+
+  /** Tell the plot where everything is (only while someone is looking). */
+  function report() {
+    if (!selection.slug) return;
+    const r = selection.swarm;
+    r.agents = round.agents.map((_, i) => toP(agentAt(round, roundTargets, i, time)));
+    r.sizes = round.agents.map((a) => a.size);
+    r.slots = slots ? slots.map(toP) : orbits.map((o) => toP(onOrbit(o, N, time).r));
+    r.phase = pending ? 'idle' : time < arrivalOf(round) ? 'maneuver' : 'holding';
+    if (!commandId) ((r.match = pending ? null : round.match), (r.arcs = null), (r.cost = null));
+  }
+
   useTask((delta) => {
     time += Math.min(delta, 0.1);
+    command();
     if (time >= roundEnd) {
+      roundTargets = targets;
       round = plan(targets, makeAgents(rng(seed++)), time, PENDING);
       pending = true;
       roundEnd = Infinity;
@@ -196,10 +262,12 @@
     pointMaterial.uniforms.scale.value =
       (renderer.getPixelRatio() * size.current.height) / (2 * Math.tan((fov * Math.PI) / 360));
 
-    // Targets wheel continuously.
+    // Targets wheel continuously (or mark the commanded slots).
     const tPos = targetPoints.geometry.getAttribute('position') as BufferAttribute;
-    orbits.forEach((o, j) => put(tPos.array as Float32Array, j, onOrbit(o, N, time).r));
+    if (slots) slots.forEach((r, j) => put(tPos.array as Float32Array, j, r));
+    else orbits.forEach((o, j) => put(tPos.array as Float32Array, j, onOrbit(o, N, time).r));
     tPos.needsUpdate = true;
+    report();
 
     // Agents: fade in, coast, arrive, hold, fade out.
     const visible = smooth(p.t0, p.t0 + 1.2, time) * (1 - smooth(roundEnd - FADE, roundEnd, time));
@@ -218,7 +286,7 @@
     const since = time - p.tAssign;
 
     p.agents.forEach((a, i) => {
-      put(aPos.array as Float32Array, i, agentAt(p, targets, i, time));
+      put(aPos.array as Float32Array, i, agentAt(p, roundTargets, i, time));
       aSize.setX(i, 0.055 * a.size);
 
       // Two-impulse transfer: one burn at departure, one at arrival, each
@@ -276,7 +344,7 @@
         for (let e = 0; e < 2; e++) {
           const back = ((s2 + e) / (TRAIL - 1)) * TRAIL_SPAN;
           const t = Math.max(p.tAssign, time - back);
-          put(tmp, 0, agentAt(p, targets, i, t));
+          put(tmp, 0, agentAt(p, roundTargets, i, t));
           trPos.setXYZ(seg + e, tmp[0], tmp[1], tmp[2]);
           const f = strength * (1 - (s2 + e) / (TRAIL - 1)) ** 1.5;
           trCol.setXYZ(seg + e, AMBER.r * f, AMBER.g * f, AMBER.b * f);

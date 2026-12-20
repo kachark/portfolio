@@ -1,22 +1,36 @@
 <script lang="ts">
+  // The robotic arm: swings a hologram projector out of its cradle on the
+  // window frame. Above the projector stands the scan (`scan`, 3D); beside it
+  // the reading panel (`aside`, screen-aligned DOM so it stays crisp and its
+  // hit-testing is exact in every browser).
   import { T, useTask } from '@threlte/core';
   import { HTML } from '@threlte/extras';
-  import { Group, MeshStandardMaterial, Vector3 } from 'three';
+  import { AdditiveBlending, DoubleSide, Group, MeshStandardMaterial, Vector3 } from 'three';
   import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
   import type { Snippet } from 'svelte';
   import { isolatePointer } from './isolate';
-  import { ARM_BASE, PANEL_OPEN, PANEL_SIZE, SCREEN_SCALE } from './layout';
+  import { ARM_BASE, PROJECTOR_OPEN, SCAN_RADIUS } from './layout';
 
   let {
     open,
-    children,
+    color = '#9cc3e6',
+    scan,
+    aside,
     onsettled
-  }: { open: boolean; children?: Snippet; onsettled?: (open: boolean) => void } = $props();
+  }: {
+    open: boolean;
+    /** The projected-data colour (the planet's data colour). */
+    color?: string;
+    scan?: Snippet;
+    aside?: Snippet;
+    onsettled?: (open: boolean) => void;
+  } = $props();
 
-  const [width, height] = PANEL_SIZE;
+  const PANEL_OPEN = PROJECTOR_OPEN;
   const length = 1.03;
-  const mountX = 0.26;
-  const reach = 0.18;
+  // Wrist mount on the projector's yoke: right of and behind the housing.
+  const mountX = 0.2;
+  const reach = 0.12;
   const stowed = ARM_BASE.clone().add(new Vector3(-0.46, 0.03, 0.6));
   const panel = new Group();
   const swivel = new Group();
@@ -54,7 +68,7 @@
     lower.rotation.z = 2 * bend;
   }
 
-  let progress = 0;
+  let progress = $state(0);
   let ready = $state(false);
   pose(0);
   useTask((dt) => {
@@ -83,10 +97,10 @@
   const steel = finish('#a1acb7', 0.78, 0.28);
   const rubber = finish('#252936', 0.13, 0.68);
   const bronze = finish('#bc804a');
-  const glass = finish('#0c141f', 0.38, 0.18);
   const beam = new RoundedBoxGeometry(length - 0.12, 0.125, 0.108, 2, 0.026);
-  const shell = new RoundedBoxGeometry(width + 0.096, height + 0.096, 0.055, 3, 0.022);
-  const bezel = new RoundedBoxGeometry(width + 0.081, height + 0.081, 0.019, 3, 0.009);
+  const yoke = Math.hypot(mountX, reach);
+  // The scan powers up as the arm arrives.
+  const power = $derived(Math.max(0, (progress - 0.75) / 0.25));
 </script>
 
 {#snippet disc(radius: number, depth: number, z: number, material: MeshStandardMaterial)}
@@ -164,30 +178,72 @@
 </T.Group>
 
 <T is={panel}>
+  <!-- Wrist bearing and the yoke out to the projector housing. -->
   <T.Group position.x={mountX}>
-    {@render disc(0.06, reach - 0.07, -(reach + 0.07) / 2, steel)}
-    {@render disc(0.128, 0.04, -0.085, graphite)}
+    {@render disc(0.06, reach - 0.04, -(reach + 0.04) / 2, steel)}
+    {@render disc(0.1, 0.035, -reach + 0.01, graphite)}
   </T.Group>
-  <T.Mesh geometry={shell} material={graphite} position.z={-0.041} />
-  <T.Mesh geometry={bezel} material={rubber} position.z={-0.01} />
-  <T.Mesh material={glass}>
-    <T.PlaneGeometry args={[width, height]} />
+  <T.Mesh
+    position={[mountX / 2, -0.012, -reach / 2]}
+    rotation.y={Math.atan2(reach, mountX)}
+    material={graphite}
+  >
+    <T.BoxGeometry args={[yoke, 0.034, 0.05]} />
   </T.Mesh>
-  {#each [-1, 1] as side (side)}
-    {#each [-1, 1] as end (end)}
-      <T.Group position={[side * (width / 2 + 0.021), end * (height / 2 + 0.021), 0]}>
-        {@render disc(0.008, 0.003, 0, steel)}
-        {@render disc(0.004, 0.002, 0.001, rubber)}
-      </T.Group>
-    {/each}
+
+  <!-- Projector housing: a squat drum with a lens facing up. -->
+  <T.Mesh material={graphite}>
+    <T.CylinderGeometry args={[0.078, 0.09, 0.055, 48]} />
+  </T.Mesh>
+  <T.Mesh position.y={0.03} material={steel}>
+    <T.CylinderGeometry args={[0.074, 0.078, 0.008, 48]} />
+  </T.Mesh>
+  <T.Mesh position.y={0.034} material={rubber}>
+    <T.CylinderGeometry args={[0.05, 0.05, 0.006, 40]} />
+  </T.Mesh>
+  {#each [0, 1, 2, 3, 4, 5, 6, 7] as i (i)}
+    <T.Mesh
+      position={[Math.cos((i * Math.PI) / 4) * 0.084, 0, Math.sin((i * Math.PI) / 4) * 0.084]}
+      material={steel}
+    >
+      <T.CylinderGeometry args={[0.006, 0.006, 0.058, 6]} />
+    </T.Mesh>
   {/each}
-  <T.Mesh position={[width / 2 - 0.026, -height / 2 - 0.02, 0]}>
-    <T.BoxGeometry args={[0.033, 0.005, 0.003]} />
-    <T.MeshBasicMaterial color="#82eadc" toneMapped={false} />
+  <T.Mesh position.y={0.038} rotation.x={-Math.PI / 2}>
+    <T.CircleGeometry args={[0.036, 40]} />
+    <T.MeshBasicMaterial {color} toneMapped={false} transparent opacity={0.25 + 0.75 * power} />
   </T.Mesh>
-  {#if open && ready && children}
-    <HTML transform scale={SCREEN_SCALE} position.z={0.001} pointerEvents="auto">
-      <div {@attach isolatePointer}>{@render children()}</div>
+
+  {#if open && power > 0}
+    <!-- Projection cone from the lens up to the scan. -->
+    <T.Mesh position.y={0.04 + SCAN_RADIUS * 0.45}>
+      <T.CylinderGeometry args={[SCAN_RADIUS * 0.9, 0.034, SCAN_RADIUS * 0.9, 48, 1, true]} />
+      <T.MeshBasicMaterial
+        {color}
+        transparent
+        opacity={0.06 * power}
+        blending={AdditiveBlending}
+        depthWrite={false}
+        side={DoubleSide}
+        toneMapped={false}
+      />
+    </T.Mesh>
+    <T.Group position.y={0.1 + SCAN_RADIUS} scale={0.6 + 0.4 * power}>
+      {@render scan?.()}
+    </T.Group>
+  {/if}
+
+  {#if open && ready && aside}
+    <!-- Screen-aligned (no 3D transform): the panel's right edge sits just
+         left of the scan, vertically centred on it. -->
+    <HTML position={[-SCAN_RADIUS - 0.08, 0.1 + SCAN_RADIUS + 0.06, 0]} pointerEvents="auto">
+      <div class="aside" {@attach isolatePointer}>{@render aside()}</div>
     </HTML>
   {/if}
 </T>
+
+<style>
+  .aside {
+    transform: translate(-100%, -50%);
+  }
+</style>

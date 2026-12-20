@@ -1,11 +1,16 @@
 <script lang="ts">
   // The manifest, projected from an emitter puck on the desk: a pale sheet of
   // light with real (crisp, focusable) HTML on it. Hovering a row highlights
-  // the matching object outside; choosing one opens it.
+  // the matching object outside; choosing one selects it.
+  //
+  // The sheet is tilted in 3D, and WebKit hit-tests 3D-transformed DOM in the
+  // wrong place. So the pointer goes to an invisible plane the size of the
+  // sheet (raycast by Threlte), mapped to the rows by their layout boxes; the
+  // DOM keeps focus, keyboard and screen readers, but takes no pointer input.
   import { T, useTask } from '@threlte/core';
-  import { HTML } from '@threlte/extras';
-  import { isolatePointer } from './isolate';
+  import { HTML, type IntersectionEvent } from '@threlte/extras';
   import { AdditiveBlending, DoubleSide } from 'three';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { Entry } from '$lib/content/types';
   import { ship } from '../hover.svelte';
@@ -14,13 +19,55 @@
   let { entries, onselect }: { entries: Entry[]; onselect: (slug: string) => void } = $props();
 
   const LIFT = 0.3; // top of the beam, where the sheet's bottom edge sits
+  const SCALE = 0.07;
+  const UNIT = SCALE * 0.025; // scene units per css px of the sheet (Threlte <HTML transform>)
   let t = $state(0);
   useTask((dt) => (t += dt));
+
+  let sheet = $state<HTMLElement>();
+  let w = $state(0);
+  let h = $state(0);
+  let pointed = $state<string | null>(null);
 
   function choose(event: MouseEvent, slug: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
     onselect(slug);
+  }
+
+  /** The row (its data-row: a slug, or 'text') at a point on the sheet, in css px. */
+  function rowAt(x: number, y: number): string | null {
+    if (!sheet) return null;
+    for (const a of sheet.querySelectorAll<HTMLElement>('[data-row]')) {
+      let top = 0;
+      let left = 0;
+      for (let n: HTMLElement | null = a; n && n !== sheet; n = n.offsetParent as HTMLElement)
+        ((top += n.offsetTop), (left += n.offsetLeft));
+      if (x >= left && x <= left + a.offsetWidth && y >= top && y <= top + a.offsetHeight)
+        return a.dataset.row ?? null;
+    }
+    return null;
+  }
+
+  function point(e: IntersectionEvent<PointerEvent>) {
+    e.stopPropagation();
+    const uv = e.uv;
+    const row = uv ? rowAt(uv.x * w, (1 - uv.y) * h) : null;
+    if (row === pointed) return;
+    pointed = row;
+    ship.hovered = row && row !== 'text' ? row : null;
+    document.body.style.cursor = row ? 'pointer' : '';
+  }
+  function leave() {
+    pointed = null;
+    ship.hovered = null;
+    document.body.style.cursor = '';
+  }
+  function press(e: IntersectionEvent<MouseEvent>) {
+    e.stopPropagation();
+    if (!pointed) return;
+    if (pointed === 'text') goto(resolve('/manifest'));
+    else onselect(pointed);
   }
 </script>
 
@@ -48,11 +95,26 @@
     />
   </T.Mesh>
 
-  <HTML transform position.y={LIFT} scale={0.07} pointerEvents="auto">
+  <!-- Pointer target: exactly the sheet (see the note at the top). -->
+  {#if w && h}
+    <T.Mesh
+      position={[0, LIFT + (h * UNIT) / 2, 0]}
+      onpointermove={point}
+      onpointerleave={leave}
+      onclick={press}
+    >
+      <T.PlaneGeometry args={[w * UNIT, h * UNIT]} />
+      <T.MeshBasicMaterial visible={false} />
+    </T.Mesh>
+  {/if}
+
+  <HTML transform position.y={LIFT} scale={SCALE} pointerEvents="none">
     <!-- Threlte centres transformed HTML on its position; lift the sheet by half its height so its bottom edge stands on the beam. -->
     <div class="anchor">
       <nav
-        {@attach isolatePointer}
+        bind:this={sheet}
+        bind:offsetWidth={w}
+        bind:offsetHeight={h}
         class="holo"
         style:--boot={Math.min(1, t / 0.9)}
         aria-label="Manifest"
@@ -63,10 +125,9 @@
             <li>
               <a
                 href={resolve('/manifest/[slug]', { slug: entry.slug })}
-                class:lit={ship.hovered === entry.slug}
+                data-row={entry.slug}
+                class={{ lit: ship.hovered === entry.slug }}
                 onclick={(e) => choose(e, entry.slug)}
-                onpointerenter={() => (ship.hovered = entry.slug)}
-                onpointerleave={() => (ship.hovered = null)}
                 onfocus={() => (ship.hovered = entry.slug)}
                 onblur={() => (ship.hovered = null)}
               >
@@ -76,17 +137,19 @@
             </li>
           {/each}
         </ol>
-        <a class="foot" href={resolve('/manifest')}>Text version</a>
+        <a class={['foot', { lit: pointed === 'text' }]} data-row="text" href={resolve('/manifest')}
+          >Text version</a
+        >
       </nav>
     </div>
   </HTML>
 </T.Group>
-
 <style>
   .anchor {
     transform: translateY(-50%);
   }
   .holo {
+    position: relative;
     width: 21rem;
     padding: 1rem 1.1rem 0.9rem;
     color: #d7ecff;
@@ -127,7 +190,6 @@
     text-decoration: none;
     border-radius: 2px;
   }
-  a:hover,
   a:focus-visible,
   a.lit {
     background: rgb(156 195 230 / 0.16);

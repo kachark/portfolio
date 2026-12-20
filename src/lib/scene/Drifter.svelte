@@ -12,33 +12,57 @@
     orient?: boolean;
     /** Uniform scale, e.g. to keep a distant flyer legible. Default 1. */
     scale?: number;
+    /**
+     * A hailed object (called up from the manifest): the fraction of the route
+     * where it comes to a stop in view and waits while selected.
+     */
+    stop?: number;
   }
 </script>
 
 <script lang="ts">
   // Moves one object along its path: drifting objects tumble slowly, flying
   // ones keep their nose along the direction of travel and bank into turns.
-  // Hover slows it and shows its label; click selects it.
-  import { T, useTask } from '@threlte/core';
-  import { HTML } from '@threlte/extras';
+  // Hover slows it and shows its label; click selects it. Selected, it
+  // station-keeps (drift or flight pauses) inside a target lock.
+  import { T, useTask, useThrelte } from '@threlte/core';
+  import { HTML, type IntersectionEvent } from '@threlte/extras';
   import { Group, Quaternion, Vector3 as V3 } from 'three';
   import type { Entry, ObjectId } from '$lib/content/types';
   import { ship } from './hover.svelte';
   import { objects } from './objects/registry';
+  import LockBox from './select/LockBox.svelte';
+  import { designation, selection } from './select/selection.svelte';
 
   let {
     entry,
     path,
     ondone,
-    onselect
-  }: { entry: Entry; path: Path; ondone: () => void; onselect: (slug: string) => void } = $props();
+    onselect,
+    onhail
+  }: {
+    entry: Entry;
+    path: Path;
+    ondone: () => void;
+    onselect: (slug: string) => void;
+    /** Selected while out of view: ask to be flown in. */
+    onhail?: () => void;
+  } = $props();
 
   const spec = $derived(objects[entry.object as ObjectId]);
   const group = new Group();
+  const body = new Group();
+  const { camera } = useThrelte();
   let progress = 0;
   let pointed = $state(false);
+  const selected = $derived(selection.slug === entry.slug);
+  // A hailed object locks once it has come to its stop.
+  let arrived = $state(false);
+  const locked = $derived(selected && (path.stop === undefined || arrived));
   // Hovered here, or its row in the hologram manifest.
-  const hovered = $derived(pointed || ship.hovered === entry.slug);
+  const hovered = $derived(!selected && (pointed || ship.hovered === entry.slug));
+  let wasSelected = false;
+  const ndc = new V3();
   let speed = 1;
   // Hit target grows with distance so far-off flyers stay clickable.
   let reach = $state(1);
@@ -51,8 +75,23 @@
   $effect(() => void group.scale.setScalar(path.scale ?? 1));
 
   useTask((delta) => {
-    speed += ((hovered ? 0.15 : 1) - speed) * Math.min(1, delta * 3);
-    progress = Math.min(1, progress + (delta * speed) / path.duration);
+    if (selected && !wasSelected && path.stop === undefined) {
+      ndc.copy(group.position).project(camera.current);
+      if (ndc.z > 1 || Math.abs(ndc.x) > 0.9 || Math.abs(ndc.y) > 0.9) onhail?.();
+    }
+    wasSelected = selected;
+
+    const stopping = selected && path.stop !== undefined && progress < path.stop;
+    if (stopping) {
+      // Hailed: fly in quickly and ease to a stop at the station point.
+      const left = path.stop! - progress;
+      progress += Math.min(left, left * (1 - Math.exp(-delta * 1.4)) + delta * 0.002);
+      speed = 0;
+      if (path.stop! - progress < 0.002) arrived = true;
+    } else {
+      speed += ((selected ? 0 : hovered ? 0.15 : 1) - speed) * Math.min(1, delta * 3);
+      progress = Math.min(1, progress + (delta * speed) / path.duration);
+    }
     path.curve.getPointAt(progress, group.position);
 
     if (path.orient) {
@@ -64,14 +103,14 @@
       bank.setFromAxisAngle(FORWARD, Math.max(-0.6, Math.min(0.6, turn * 25)));
       group.quaternion.slerp(heading.multiply(bank), Math.min(1, delta * 4));
     } else {
-      const tumble = (spec.spin ?? 1) * delta * speed;
+      const tumble = (spec.spin ?? 1) * delta * (stopping ? 0.4 : speed);
       group.rotation.x += path.spin.x * tumble;
       group.rotation.y += path.spin.y * tumble;
       group.rotation.z += path.spin.z * tumble;
     }
 
     reach = Math.max(1, -group.position.z / 12) / (path.scale ?? 1);
-    if (progress >= 1) ondone();
+    if (progress >= 1 && !selected) ondone();
   });
 
   $effect(() => {
@@ -81,16 +120,24 @@
 </script>
 
 <T is={group}>
-  <spec.component />
+  <T is={body}><spec.component /></T>
   <!-- Generous invisible hit target: moving things are hard to click. -->
   <T.Mesh
     onpointerenter={() => ((pointed = true), (ship.hovered = entry.slug))}
     onpointerleave={() => ((pointed = false), (ship.hovered = null))}
-    onclick={() => onselect(entry.slug)}
+    onclick={(e: IntersectionEvent<MouseEvent>) => (e.stopPropagation(), onselect(entry.slug))}
   >
     <T.SphereGeometry args={[spec.radius * 1.6 * reach, 12, 8]} />
     <T.MeshBasicMaterial visible={false} />
   </T.Mesh>
+  {#if locked}
+    <LockBox
+      root={group}
+      {body}
+      radius={spec.radius}
+      label={designation(entry.order, entry.object)}
+    />
+  {/if}
   {#if hovered}
     <HTML center pointerEvents="none">
       <div class="tag">

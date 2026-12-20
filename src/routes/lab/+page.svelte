@@ -44,7 +44,7 @@
     {#if planetSeed}<Planet params={planet} />{/if}
     {#if spec}<spec.component />{/if}
     {#if item === 'bobblehead'}
-      <T.Group scale={2.75 / FIGURINE_HEIGHT} position.y={-1.375}>
+      <T.Group scale={2.46 / FIGURINE_HEIGHT} position.y={-1.39}>
         <Bobblehead standalone />
       </T.Group>
     {/if}

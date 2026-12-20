@@ -16,7 +16,6 @@
     Vector3
   } from 'three';
   import { cabin } from '$lib/theme/tokens';
-  import { createPoodleHead } from '../objects/poodle';
   import { FIGURINE_HEIGHT } from './layout';
 
   let { standalone = false }: { standalone?: boolean } = $props();
@@ -26,7 +25,6 @@
   // OrbitControls traverses a much larger radius than the cabin camera.
   const response = inLab ? 0.55 : 9;
   const { camera } = useThrelte();
-  const { head, dispose } = createPoodleHead();
   const pivot = new Group();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const previous = new Vector3();
@@ -96,20 +94,70 @@
     for (const toe of [-1, 0, 1])
       parts.push([[side * 0.06 + toe * 0.025, 0.078, 0.18], [0.019, 0.019, 0.026], '#78462b']);
   }
-  const body = new InstancedMesh(
-    new SphereGeometry(1, 20, 14),
-    new MeshStandardMaterial({ roughness: 0.92, emissive: '#1f0e06' }),
-    parts.length
-  );
-  const transform = new Object3D();
-  parts.forEach(([position, scale, color, tilt], i) => {
-    transform.position.set(...position);
-    transform.scale.set(...scale);
-    transform.rotation.set(...(tilt ?? ([0, 0, 0] as XYZ)));
-    transform.updateMatrix();
-    body.setMatrixAt(i, transform.matrix);
-    body.setColorAt(i, new Color(color));
-  });
+  // Batch each paint finish separately. The body stays fixed while the head pivots.
+  function mould(pieces: typeof parts, roughness: number, emissive: string) {
+    const mesh = new InstancedMesh(
+      new SphereGeometry(1, 32, 22),
+      new MeshStandardMaterial({ roughness, emissive }),
+      pieces.length
+    );
+    const transform = new Object3D();
+    pieces.forEach(([position, scale, color, tilt = [0, 0, 0]], i) => {
+      transform.position.set(...position);
+      transform.scale.set(...scale);
+      transform.rotation.set(...tilt);
+      transform.updateMatrix();
+      mesh.setMatrixAt(i, transform.matrix);
+      mesh.setColorAt(i, new Color(color));
+    });
+    onDestroy(() => {
+      mesh.dispose();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    });
+    return mesh;
+  }
+
+  function createVinylHead() {
+    const head = new Group();
+    const cocoa = '#753b24',
+      espresso = '#542513',
+      chestnut = '#884528';
+    const resin: typeof parts = [
+      [[0, -0.044, 0], [0.288, 0.234, 0.235], cocoa],
+      // A scalloped topknot, with one curl falling forward.
+      [[0, 0.164, -0.052], [0.267, 0.168, 0.222], cocoa],
+      [[-0.042, 0.216, 0.083], [0.144, 0.133, 0.147], chestnut],
+      [[0.105, 0.174, 0.105], [0.126, 0.116, 0.126], chestnut],
+      [[-0.167, 0.151, 0.082], [0.112, 0.109, 0.121], cocoa],
+      [[-0.035, 0.131, 0.18], [0.091, 0.073, 0.083], chestnut],
+      // Smile, tongue and short two-lobed muzzle.
+      [[0, -0.156, 0.218], [0.063, 0.049, 0.027], '#200c09'],
+      [[0, -0.194, 0.237], [0.036, 0.044, 0.019], '#ff8077', [0, 0, -0.14]]
+    ];
+    const enamel: typeof parts = [[[0, -0.095, 0.287], [0.047, 0.031, 0.026], '#170b09']];
+    const glints: typeof parts = [];
+    for (const side of [-1, 1]) {
+      const x = side * 0.133;
+      resin.push(
+        [[side * 0.267, 0.053, -0.033], [0.104, 0.156, 0.127], espresso, [0, 0, side * 0.28]],
+        [[side * 0.312, -0.095, -0.01], [0.114, 0.151, 0.146], espresso],
+        [[side * 0.31, -0.186, 0.02], [0.122, 0.114, 0.135], '#632d18'],
+        [[side * 0.038, -0.126, 0.236], [0.059, 0.048, 0.051], '#ac623a']
+      );
+      enamel.push([[x, -0.044, 0.202], [0.076, 0.08, 0.052], '#100909']);
+      glints.push([[x - 0.021, -0.019, 0.25], [0.017, 0.017, 0.009], '#ffffff']);
+    }
+    head.add(
+      mould(resin, 0.39, '#260e05'),
+      mould(enamel, 0.17, '#080302'),
+      mould(glints, 0.25, '#ffffff')
+    );
+    return head;
+  }
+
+  const body = mould(parts, 0.48, '#1f0e06');
+  const head = createVinylHead();
 
   const plate = new Shape();
   plate.moveTo(-0.23, -0.21);
@@ -138,13 +186,7 @@
   const label = new CanvasTexture(canvas);
   label.colorSpace = SRGBColorSpace;
   label.anisotropy = 4;
-  onDestroy(() => {
-    dispose();
-    label.dispose();
-    body.dispose();
-    body.geometry.dispose();
-    body.material.dispose();
-  });
+  onDestroy(() => label.dispose());
 </script>
 
 <T.Group scale={FIGURINE_HEIGHT} onclick={tap}>
@@ -181,6 +223,6 @@
       <T.TubeGeometry args={[spring, 150, 0.007, 8, false]} />
       <T.MeshStandardMaterial color="#e6ded1" metalness={0.6} roughness={0.3} />
     </T.Mesh>
-    <T is={head} position.y={0.35} scale={0.88} rotation.x={-0.2} rotation.z={-0.07} />
+    <T is={head} position.y={0.39} rotation.x={-0.2} rotation.z={-0.07} />
   </T>
 </T.Group>

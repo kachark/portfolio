@@ -1,7 +1,123 @@
-@import '@fontsource/inter';
-@import '@fontsource/source-serif-pro';
-@import '@fontsource/jetbrains-mono';
+@import '@fontsource-variable/source-serif-4';
+@import '@fontsource-variable/inter';
+@import '@fontsource/jetbrains-mono/400.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+ * Design tokens. Components use these through var(); nothing outside this
+ * block should hard-code a colour, font or spacing step.
+ */
+:root {
+  color-scheme: dark;
+
+  --bg: #060709;
+  --surface: #0d0f13;
+  --surface-raised: #13161b;
+  --line: #1f232a;
+  --ink: #e9e6df;
+  --ink-dim: #8e9097;
+  --ink-faint: #5b5e66;
+  --accent: #e2a65a; /* amber: instrument lights, the swarm's agents */
+  --accent-cool: #9cc3e6; /* pale blue: the swarm's targets, links on hover */
+
+  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --step--1: 0.8125rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.3rem;
+  --step-2: 1.75rem;
+  --step-3: 2.5rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+
+  --measure: 38rem;
+  --radius: 4px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 100%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  line-height: 1.6;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--ink-faint);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 160ms;
+}
+a:hover {
+  text-decoration-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Small monospace caption: designations, dates, instrument readouts. */
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* Long-form text: entries, and later the ship's log. */
+.prose {
+  font-family: var(--font-serif);
+  font-size: var(--step-0);
+  line-height: 1.7;
+  max-width: var(--measure);
+}
+.prose h1,
+.prose h2,
+.prose h3 {
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.prose p {
+  margin: 0 0 1.1em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,19 +1,15 @@
 <script lang="ts">
   import '../app.css';
-  import Navbar from '../components/Navbar.svelte';
-  import Footer from '../components/Footer.svelte';
 
-  const title = 'Koray Kachar';
+  let { children } = $props();
 </script>
 
 <svelte:head>
-  <title>{title}</title>
+  <title>Koray Kachar</title>
+  <meta
+    name="description"
+    content="Aerospace engineer working on robots, satellites and simulation."
+  />
 </svelte:head>
 
-<main class="min-h-screen bg-off_white-default antialiased">
-  <Navbar />
-  <div id="slot-div">
-    <slot />
-  </div>
-  <Footer />
-</main>
+{@render children()}

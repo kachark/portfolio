@@ -72,11 +72,10 @@ function sleeve(length: number, r: number) {
 }
 
 export function createPoodle() {
-  const suit = new Group(),
-    head = new Group();
+  const suit = new Group();
+  const { head, dispose: disposeHead } = createPoodleHead();
   const cloth = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
   const coat = new MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#160b06' });
-  const gloss = new MeshStandardMaterial({ vertexColors: true, roughness: 0.24 });
   const body = part(suit, cloth);
   body.box(seam, [0, -0.28, -0.216], [0.51, 0.57, 0.23]);
   body.box(shell, [0, -0.273, -0.26], [0.49, 0.54, 0.23]);
@@ -144,6 +143,56 @@ export function createPoodle() {
 
   head.position.y = 0.353;
   suit.add(head);
+  const neck = part(suit, coat);
+  neck.oval('#5e2c18', [0, 0.112, -0.035], [0.157, 0.18, 0.146]);
+  neck.finish();
+  const glass = new MeshPhysicalMaterial({
+    color: '#bde6ff',
+    transparent: true,
+    opacity: 0.065,
+    roughness: 0.095,
+    metalness: 0,
+    depthWrite: false,
+    clearcoat: 1
+  });
+  // Glass reflects most at grazing angles. Keep the centre clear over the eyes.
+  glass.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      float edge = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
+      float glint = smoothstep(0.985, 1.0, dot(normal,normalize(vec3(-0.58,0.6,0.52))));
+      outgoingLight += vec3(0.45,0.72,1.0) * (edge + glint * 0.42);
+      diffuseColor.a += edge * 0.95 + glint * 0.29;
+      #include <opaque_fragment>
+    `
+    );
+  };
+  const visor = new Mesh(
+    new SphereGeometry(0.45, 64, 40, 0, 2 * Math.PI, 0, Math.acos(-0.318 / 0.45)),
+    glass
+  );
+  visor.position.y = 0.346;
+  suit.add(visor);
+  return {
+    suit,
+    head,
+    legs,
+    dispose() {
+      suit.remove(head);
+      disposeHead();
+      suit.traverse((o) => {
+        if (o instanceof Mesh) o.geometry.dispose();
+      });
+      for (const m of [glass, cloth, coat]) m.dispose();
+    }
+  };
+}
+
+export function createPoodleHead() {
+  const head = new Group();
+  const coat = new MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#160b06' });
+  const gloss = new MeshStandardMaterial({ vertexColors: true, roughness: 0.24 });
   const fur = part(head, coat),
     face = part(head, gloss);
   const locks = new InstancedMesh(
@@ -180,9 +229,6 @@ export function createPoodle() {
     }
   }
   fur.oval('#4a2a1c', [0, -0.036, 0], [0.211, 0.243, 0.201]);
-  const neck = part(suit, coat);
-  neck.oval('#5e2c18', [0, 0.112, -0.035], [0.157, 0.18, 0.146]);
-  neck.finish();
   curls([0, 0.148, -0.014], [0.225, 0.151, 0.199], 460, 0.037, ['#71351c', '#864625', '#965431']);
   for (const s of sides) {
     curls([s * 0.235, -0.052, -0.04], [0.083, 0.195, 0.125], 310, 0.029, [
@@ -210,45 +256,15 @@ export function createPoodle() {
     spot.position.set(s * 0.09 - 0.011, 0.011, 0.227);
     head.add(spot);
   }
-  const glass = new MeshPhysicalMaterial({
-    color: '#bde6ff',
-    transparent: true,
-    opacity: 0.065,
-    roughness: 0.095,
-    metalness: 0,
-    depthWrite: false,
-    clearcoat: 1
-  });
-  // Glass reflects most at grazing angles. Keep the centre clear over the eyes.
-  glass.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
-      float edge = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
-      float glint = smoothstep(0.985, 1.0, dot(normal,normalize(vec3(-0.58,0.6,0.52))));
-      outgoingLight += vec3(0.45,0.72,1.0) * (edge + glint * 0.42);
-      diffuseColor.a += edge * 0.95 + glint * 0.29;
-      #include <opaque_fragment>
-    `
-    );
-  };
-  const visor = new Mesh(
-    new SphereGeometry(0.45, 64, 40, 0, 2 * Math.PI, 0, Math.acos(-0.318 / 0.45)),
-    glass
-  );
-  visor.position.y = 0.346;
-  suit.add(visor);
   return {
-    suit,
     head,
-    legs,
     dispose() {
       locks.dispose();
       locks.material.dispose();
-      suit.traverse((o) => {
+      head.traverse((o) => {
         if (o instanceof Mesh) o.geometry.dispose();
       });
-      for (const m of [glass, gleam, cloth, coat, gloss]) m.dispose();
+      for (const m of [gleam, coat, gloss]) m.dispose();
     }
   };
 }

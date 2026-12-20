@@ -4,7 +4,7 @@
   // plain links and entries in a side panel. In 3D the manifest is the desk
   // hologram and entries open on the robotic arm's panel.
   import { onMount } from 'svelte';
-  import { pushState } from '$app/navigation';
+  import { pushState, replaceState } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import EntryView from '$lib/components/EntryView.svelte';
@@ -17,7 +17,8 @@
     planet: PlanetParams;
     entries: Entry[];
     onselect: (slug: string) => void;
-    panelOpen: boolean;
+    onrelease: () => void;
+    selected: string | null;
     panel?: Snippet;
   }> | null>(null);
   let seed = $state(0);
@@ -39,8 +40,20 @@
     if (canRender3D()) Ship = (await import('$lib/scene/Ship.svelte')).default;
   });
 
+  // Selecting another entry while one is open swaps it rather than stacking
+  // history, so one Back (or Esc) always releases.
   function open(slug: string) {
-    pushState(resolve('/manifest/[slug]', { slug }), { entry: slug });
+    if (slug === openSlug) return;
+    const go = openSlug ? replaceState : pushState;
+    go(resolve('/manifest/[slug]', { slug }), { entry: slug });
+  }
+  const release = () => openSlug && history.back();
+
+  /** Move focus into the panel; give it back (e.g. to the manifest row) on release. */
+  function focusHere(node: HTMLElement) {
+    const from = document.activeElement as HTMLElement | null;
+    node.focus({ preventScroll: true });
+    return () => from?.isConnected && from.focus({ preventScroll: true });
   }
 
   function onlink(event: MouseEvent, slug: string) {
@@ -52,17 +65,26 @@
   const openSlug = $derived(page.state.entry);
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && openSlug && history.back()} />
+<svelte:window onkeydown={(e) => e.key === 'Escape' && release()} />
 
+<!-- The reading panel beside the arm's scan: crisp DOM in the reading fonts.
+     Focus moves here when it opens; the manifest stays the way in. -->
 {#snippet panel()}
-  <div class="screen">
-    <button class="label close" onclick={() => history.back()}>Retract · Esc</button>
+  <section class="reading" tabindex="-1" aria-label="Selected entry" {@attach focusHere}>
+    <button class="label close" onclick={release}>Release · Esc</button>
     {#if openSlug}<EntryView slug={openSlug} />{/if}
-  </div>
+  </section>
 {/snippet}
 
 {#if Ship}
-  <Ship {planet} {entries} onselect={open} panelOpen={!!openSlug} {panel} />
+  <Ship
+    {planet}
+    {entries}
+    onselect={open}
+    onrelease={release}
+    selected={openSlug ?? null}
+    {panel}
+  />
   <p class="label hud">{planet.designation} · {planet.kind.replace('-', ' ')}</p>
 {:else}
   <main>
@@ -158,17 +180,32 @@
     margin: 0;
     pointer-events: none;
   }
-  /* The arm's display: SCREEN_PX in cabin/layout.ts, rendered onto the panel. */
-  .screen {
+  /* Slim reading panel, screen-aligned beside the scan (see cabin/Arm.svelte). */
+  .reading {
     position: relative;
-    width: 735px;
-    height: 490px;
-    overflow-y: auto;
     box-sizing: border-box;
-    padding: 40px 48px;
-    background: #0b0e12;
+    width: clamp(17rem, 23vw, 23rem);
+    max-height: min(50vh, 32rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-5) var(--space-4) var(--space-4);
+    font-size: var(--step--1);
     color: var(--ink);
-    box-shadow: inset 0 0 40px rgb(156 195 230 / 0.06);
+    background: color-mix(in oklab, var(--bg) 88%, transparent);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.55);
+    backdrop-filter: blur(8px);
+    animation: slide-in 360ms var(--ease-out);
+    outline: none;
+  }
+  .reading :global(h1) {
+    font-size: var(--step-2);
+    margin-bottom: var(--space-3);
+  }
+  .reading .close {
+    top: var(--space-3);
+    right: var(--space-3);
   }
   .panel {
     position: fixed;

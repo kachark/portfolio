@@ -7,7 +7,7 @@
  * in the corners and at the sides), a curved commander's desk across the
  * bottom, a hologram manifest on the desk's left, a guitar figurine in the
  * middle, polaroids taped to the inside of the glass, and a robotic arm on
- * the right of the frame that swings a display panel into view.
+ * the right of the frame that swings a hologram projector into view.
  */
 import { Euler, Vector3 } from 'three';
 
@@ -45,23 +45,24 @@ export const POLAROIDS: { position: Vector3; tilt: number }[] = [
 
 /** The robotic arm: its base on the right of the window frame. */
 export const ARM_BASE = new Vector3(2.05, -0.25, -2.75);
-/** Display panel (w, h) of its screen, and where the arm holds it when open. */
-export const PANEL_SIZE: [number, number] = [1.05, 0.7];
 /**
- * HTML on the panel's screen is laid out at SCREEN_PX css px and scaled to
- * PANEL_SIZE. (Threlte's <HTML transform> maps 1 css px to scale × 0.025
- * scene units.) 735 px wide reads near 1:1 from the CAMERA_PANEL pose.
+ * The arm's hologram projector, where the arm holds it while an entry is
+ * selected: low on the right, so the scan stands above it beside the reading
+ * panel and the window stays clear for the locked object.
  */
-export const SCREEN_PX: [number, number] = [735, 490];
-export const SCREEN_SCALE = PANEL_SIZE[0] / (SCREEN_PX[0] * 0.025);
-export const PANEL_OPEN = {
-  position: new Vector3(0.5, 0.02, -1.6),
+export const PROJECTOR_OPEN = {
+  position: new Vector3(0.68, -0.46, -1.5),
   rotation: new Euler(0, -0.11, 0)
 };
+/** Radius of the scan (the hologram of the selected object) above the projector. */
+export const SCAN_RADIUS = 0.17;
 
-/** Camera poses: looking out, and turned toward the open panel. */
+/**
+ * Camera poses: looking out, and settled a touch toward the scan while
+ * something is selected (selecting never takes you away from the object).
+ */
 export const CAMERA_IDLE = { position: new Vector3(0, 0, 0), target: new Vector3(0, 0.05, -3) };
-export const CAMERA_PANEL = {
-  position: new Vector3(0.35, 0.02, -0.24),
-  target: PANEL_OPEN.position.clone()
+export const CAMERA_SCAN = {
+  position: new Vector3(0.05, -0.02, 0),
+  target: new Vector3(0.14, -0.03, -3)
 };

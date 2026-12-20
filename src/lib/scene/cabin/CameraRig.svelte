@@ -1,10 +1,10 @@
 <script lang="ts">
-  // The viewer's head: rests looking out, turns toward the arm's panel when an
-  // entry is open, and drifts a little with the pointer for depth.
+  // The viewer's head: rests looking out, settles toward the arm's scan when an
+  // entry is selected, and drifts a little with the pointer for depth.
   import { T, useTask, useThrelte } from '@threlte/core';
   import { PerspectiveCamera, Vector3 } from 'three';
   import { CAMERA_FOV, fovForAspect } from '../layout';
-  import { CAMERA_IDLE, CAMERA_PANEL } from './layout';
+  import { CAMERA_IDLE, CAMERA_SCAN } from './layout';
 
   let { focused }: { focused: boolean } = $props();
 
@@ -30,7 +30,7 @@
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    const pose = focused ? CAMERA_PANEL : CAMERA_IDLE;
+    const pose = focused ? CAMERA_SCAN : CAMERA_IDLE;
     const ease = reduced ? 1 : 1 - Math.exp(-dt * 3.2);
     const sway = reduced || focused ? 0 : 1;
     want.copy(pose.position).add(look.set(pointer.x * 0.06 * sway, -pointer.y * 0.04 * sway, 0));

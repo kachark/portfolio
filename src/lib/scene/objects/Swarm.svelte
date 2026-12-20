@@ -1,9 +1,11 @@
 <script lang="ts">
-  // The optimal-transport swarm: a heterogeneous fleet (amber) is assigned
-  // once to a wheeling formation (pale blue). Thin lines flash the matching,
-  // then each agent coasts a Clohessy–Wiltshire arc and falls in alongside
-  // its target. After a while the fleet fades and a new round begins.
+  // The optimal-transport swarm: a small two-class fleet (amber) is assigned
+  // once to a wheeling formation (pale blue). A comms tag announces the
+  // maneuver, thin lines flash the matching, then each agent burns, coasts a
+  // Clohessy–Wiltshire arc, burns again and falls in alongside its target.
+  // After a while the fleet fades and a new round begins.
   import { T, useTask, useThrelte } from '@threlte/core';
+  import { HTML } from '@threlte/extras';
   import { onDestroy } from 'svelte';
   import {
     AdditiveBlending,
@@ -16,15 +18,18 @@
     Points,
     ShaderMaterial
   } from 'three';
-  import { onOrbit, type Vec3 } from './swarm/cw';
+  import { norm, onOrbit, type Vec3 } from './swarm/cw';
   import {
     agentAt,
+    alongside,
+    arrivalOf,
     COUNT,
     makeAgents,
     makeTargets,
     N,
     plan,
     rng,
+    transferOf,
     type Plan
   } from './swarm/scenario';
 
@@ -38,15 +43,31 @@
   const FADE = 1.6;
   const TRAIL = 14; // samples per trail
   const TRAIL_SPAN = 2.2; // seconds of path behind each agent
+  const TAG_BEFORE = 1.8; // the comms tag comes on this long before the burn
+  const TAG_AFTER = 1.1; // ...and goes off this long after it
+  const BURN = 0.55; // seconds each engine flare lasts
+  const PLUME = [0, 0.35, 0.7, 1]; // flare samples along the plume
 
   let seed = Math.floor(Math.random() * 1e9);
-  const targets = makeTargets(rng(seed++));
+  const orbits = makeTargets(rng(seed++));
+  const targets = orbits.map(alongside);
   let round: Plan = plan(targets, makeAgents(rng(seed++)), 0, FIRST_LEAD);
   let roundEnd = endOf(round);
   let time = 0;
+  let tagOn = $state(false);
+  // Largest impulse of the round: flares scale against it.
+  let dvMax = maxBurn(round);
 
   function endOf(p: Plan) {
-    return p.tAssign + Math.max(...p.agents.map((a) => a.transfer)) + HOLD + FADE;
+    return arrivalOf(p) + HOLD + FADE;
+  }
+  function maxBurn(p: Plan) {
+    return Math.max(
+      ...p.agents.map((_, i) => {
+        const x = transferOf(p, i);
+        return Math.max(norm(x.dv1), norm(x.dv2));
+      })
+    );
   }
 
   // Map the CW frame to the object frame: along-track → +X, radial → +Y.
@@ -98,6 +119,8 @@
 
   const targetPoints = pointCloud(COUNT);
   const agentPoints = pointCloud(COUNT);
+  // Engine flares: a short tapered plume of points opposite each impulse.
+  const flarePoints = pointCloud(COUNT * PLUME.length);
   {
     const size = targetPoints.geometry.getAttribute('size') as BufferAttribute;
     const tint = targetPoints.geometry.getAttribute('tint') as BufferAttribute;
@@ -126,6 +149,7 @@
   }
   const links = lines(COUNT);
   const trails = lines(COUNT * (TRAIL - 1));
+  const plumes = lines(COUNT);
 
   // --- Animation ------------------------------------------------------------
   const { renderer, size, camera } = useThrelte();
@@ -141,8 +165,11 @@
     if (time >= roundEnd) {
       round = plan(targets, makeAgents(rng(seed++)), time, LEAD);
       roundEnd = endOf(round);
+      dvMax = maxBurn(round);
     }
     const p = round;
+    const tag = time > p.tAssign - TAG_BEFORE && time < p.tAssign + TAG_AFTER;
+    if (tag !== tagOn) tagOn = tag;
 
     const cam = camera.current as PerspectiveCamera;
     const fov = cam.isPerspectiveCamera ? cam.fov : 40;
@@ -151,7 +178,7 @@
 
     // Targets wheel continuously.
     const tPos = targetPoints.geometry.getAttribute('position') as BufferAttribute;
-    targets.forEach((o, j) => put(tPos.array as Float32Array, j, onOrbit(o, N, time).r));
+    orbits.forEach((o, j) => put(tPos.array as Float32Array, j, onOrbit(o, N, time).r));
     tPos.needsUpdate = true;
 
     // Agents: fade in, coast, arrive, hold, fade out.
@@ -163,12 +190,52 @@
     const lCol = links.geometry.getAttribute('color') as BufferAttribute;
     const trPos = trails.geometry.getAttribute('position') as BufferAttribute;
     const trCol = trails.geometry.getAttribute('color') as BufferAttribute;
+    const fPos = flarePoints.geometry.getAttribute('position') as BufferAttribute;
+    const fTint = flarePoints.geometry.getAttribute('tint') as BufferAttribute;
+    const fSize = flarePoints.geometry.getAttribute('size') as BufferAttribute;
+    const pPos = plumes.geometry.getAttribute('position') as BufferAttribute;
+    const pCol = plumes.geometry.getAttribute('color') as BufferAttribute;
     const since = time - p.tAssign;
 
     p.agents.forEach((a, i) => {
       put(aPos.array as Float32Array, i, agentAt(p, targets, i, time));
       aSize.setX(i, 0.055 * a.size);
-      const glow = visible * (0.75 + 0.25 * a.size * 0.5);
+
+      // Two-impulse transfer: one burn at departure, one at arrival, each
+      // flaring opposite its Δv. Sharp ignition, quick cutoff.
+      const x = transferOf(p, i);
+      const atArrival = since > a.transfer * 0.5;
+      const dv = atArrival ? x.dv2 : x.dv1;
+      const b = since - (atArrival ? a.transfer : 0);
+      const burn =
+        b < 0 || b > BURN ? 0 : Math.min(1, b / 0.06) * (1 - smooth(BURN * 0.45, BURN, b));
+      const mag = norm(dv) || 1;
+      const len = (0.12 + 0.22 * Math.min(1, mag / dvMax)) * (0.8 + 0.2 * a.size);
+      put(tmp, 0, [-dv[0] / mag, -dv[1] / mag, -dv[2] / mag]);
+      const px = aPos.getX(i);
+      const py = aPos.getY(i);
+      const pz = aPos.getZ(i);
+      const f = burn * visible;
+      PLUME.forEach((u, k) => {
+        const q = i * PLUME.length + k;
+        const d = len * u * (0.85 + 0.15 * Math.sin(time * 60 + i));
+        fPos.setXYZ(q, px + tmp[0] * d, py + tmp[1] * d, pz + tmp[2] * d);
+        fSize.setX(q, 0.05 * a.size * (1 - u * 0.75) * (0.6 + 0.4 * burn));
+        const w = f * (1 - u) ** 1.2;
+        // White-hot at the nozzle, amber down the plume.
+        fTint.setXYZ(q, w * (1 - u * 0.1), w * (0.92 - u * 0.3), w * (0.8 - u * 0.5));
+      });
+      pPos.setXYZ(i * 2, px, py, pz);
+      pPos.setXYZ(
+        i * 2 + 1,
+        px + tmp[0] * len * 1.25,
+        py + tmp[1] * len * 1.25,
+        pz + tmp[2] * len * 1.25
+      );
+      pCol.setXYZ(i * 2, f * 0.9, f * 0.75, f * 0.5);
+      pCol.setXYZ(i * 2 + 1, 0, 0, 0);
+
+      const glow = visible * (0.75 + 0.25 * a.size * 0.5) * (1 + burn * 0.8);
       aTint.setXYZ(i, AMBER.r * glow, AMBER.g * glow, AMBER.b * glow);
 
       // Assignment flash: quick rise, slow decay, slightly staggered.
@@ -196,18 +263,116 @@
         }
       }
     });
-    for (const attr of [aPos, aTint, aSize, lPos, lCol, trPos, trCol]) attr.needsUpdate = true;
+    for (const attr of [
+      aPos,
+      aTint,
+      aSize,
+      lPos,
+      lCol,
+      trPos,
+      trCol,
+      fPos,
+      fTint,
+      fSize,
+      pPos,
+      pCol
+    ])
+      attr.needsUpdate = true;
   });
 
   onDestroy(() => {
-    for (const o of [targetPoints, agentPoints, links, trails]) o.geometry.dispose();
+    for (const o of [targetPoints, agentPoints, flarePoints, links, trails, plumes])
+      o.geometry.dispose();
     pointMaterial.dispose();
-    links.material.dispose();
-    trails.material.dispose();
+    for (const o of [links, trails, plumes]) o.material.dispose();
   });
 </script>
 
 <T is={trails} />
 <T is={links} />
+<T is={plumes} />
 <T is={targetPoints} />
 <T is={agentPoints} />
+<T is={flarePoints} />
+
+{#if tagOn}
+  <!-- Comms tag: an incoming-message flicker above the swarm. -->
+  <HTML position={[0, 1.35, 0]} center pointerEvents="none">
+    <p class="label comms" aria-hidden="true">
+      <span class="dot"></span>Performing maneuver
+    </p>
+  </HTML>
+{/if}
+
+<style>
+  .comms {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.3rem 0.6rem;
+    white-space: nowrap;
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    background: color-mix(in oklab, var(--bg) 70%, transparent);
+    border: 1px solid color-mix(in oklab, var(--accent) 28%, var(--line));
+    border-radius: var(--radius);
+    backdrop-filter: blur(6px);
+    animation: incoming 2.9s steps(1, end) both;
+  }
+  .dot {
+    width: 0.4em;
+    height: 0.4em;
+    border-radius: 50%;
+    background: currentColor;
+    animation: blink 0.5s steps(1, end) infinite;
+  }
+  /* Terminal-style flicker on, steady, then a quick flicker off. */
+  @keyframes incoming {
+    0% {
+      opacity: 0;
+    }
+    4% {
+      opacity: 0.7;
+    }
+    7% {
+      opacity: 0.1;
+    }
+    10% {
+      opacity: 0.9;
+    }
+    12% {
+      opacity: 0.3;
+    }
+    15% {
+      opacity: 1;
+    }
+    88% {
+      opacity: 1;
+    }
+    91% {
+      opacity: 0.2;
+    }
+    93% {
+      opacity: 0.8;
+    }
+    96% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.2;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .comms,
+    .dot {
+      animation: none;
+    }
+  }
+</style>

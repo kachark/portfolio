@@ -1,6 +1,6 @@
 import Poodle from './Poodle.svelte';
 import type { Component } from 'svelte';
-import type { ObjectId } from '$lib/content/types';
+import type { DriftingEntry, Entry, ObjectId } from '$lib/content/types';
 import Placeholder from './Placeholder.svelte';
 import Satellite from './Satellite.svelte';
 import Swarm from './Swarm.svelte';
@@ -31,3 +31,6 @@ export const objects: Record<ObjectId, ObjectSpec> = {
   humanoid: { component: Placeholder, radius: 1 },
   poodle: { component: Poodle, radius: 1, spin: 0.035 }
 };
+
+export const isObjectId = (id: string | null): id is ObjectId => id !== null && id in objects;
+export const isDrifting = (entry: Entry): entry is DriftingEntry => isObjectId(entry.object);

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { T, useTask } from '@threlte/core';
+  import { onDestroy } from 'svelte';
   import { Color, Data3DTexture, LinearFilter, RedFormat, RepeatWrapping, Vector3 } from 'three';
   import { PLANET_POSITION, PLANET_RADIUS, SUN_DIRECTION } from '../layout';
   import { PLANET_KINDS, rng, type PlanetParams } from './params';
@@ -21,7 +22,7 @@
   noise.wrapS = noise.wrapT = noise.wrapR = RepeatWrapping;
   noise.minFilter = noise.magFilter = LinearFilter;
   noise.needsUpdate = true;
-  $effect(() => () => noise.dispose());
+  onDestroy(() => noise.dispose());
 
   const uniforms = $derived.by(() => {
     const roll = rng(params.seed);

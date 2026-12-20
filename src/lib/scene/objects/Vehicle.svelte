@@ -6,6 +6,7 @@
   // subtle additive cyan-blue exhaust glow so it reads cleanly at distance.
   // Forward along +X, dorsal up +Y. No lights of its own.
   import { T, useTask } from '@threlte/core';
+  import { onDestroy } from 'svelte';
   import { AdditiveBlending, Color, DoubleSide, ShaderMaterial } from 'three';
   import {
     createEngineGlowTexture,
@@ -70,14 +71,12 @@
     auxPlumeMat.uniforms.uOpacity.value = 0.36 * pulse;
   });
 
-  $effect(() => {
-    return () => {
-      geos.dispose();
-      ramTex.dispose();
-      glowTex.dispose();
-      mainPlumeMat.dispose();
-      auxPlumeMat.dispose();
-    };
+  onDestroy(() => {
+    geos.dispose();
+    ramTex.dispose();
+    glowTex.dispose();
+    mainPlumeMat.dispose();
+    auxPlumeMat.dispose();
   });
 
   // Aft corner RCS thruster pod positions on armored bulkhead

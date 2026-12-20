@@ -3,7 +3,6 @@
   // beyond the window (light, planet, stars, drifting objects).
   import { useThrelte } from '@threlte/core';
   import { interactivity } from '@threlte/extras';
-  import type { Snippet } from 'svelte';
   import type { Entry } from '$lib/content/types';
   import Cabin from './cabin/Cabin.svelte';
   import CameraRig from './cabin/CameraRig.svelte';
@@ -19,15 +18,13 @@
     entries,
     onselect,
     onrelease,
-    selected,
-    panel
+    selected
   }: {
     planet: PlanetParams;
     entries: Entry[];
     onselect: (slug: string) => void;
     onrelease: () => void;
     selected: string | null;
-    panel?: Snippet;
   } = $props();
 
   const interaction = interactivity();
@@ -54,4 +51,4 @@
 <Planet params={planet} />
 <Drifters kind={planet.kind} {entries} {onselect} />
 
-<Cabin {entries} atmosphere={planet.atmosphere} kind={planet.kind} {selected} {panel} {onselect} />
+<Cabin {entries} atmosphere={planet.atmosphere} kind={planet.kind} {selected} {onselect} />

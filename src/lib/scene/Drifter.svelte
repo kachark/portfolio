@@ -27,9 +27,10 @@
   // Hover slows it and shows its label; click selects it. Selected, it
   // station-keeps (drift or flight pauses) inside a target lock.
   import { T, useTask, useThrelte } from '@threlte/core';
-  import { HTML, type IntersectionEvent } from '@threlte/extras';
-  import { Group, Quaternion, Vector3 as V3 } from 'three';
-  import type { Entry, ObjectId } from '$lib/content/types';
+  import { HTML, useCursor, type IntersectionEvent } from '@threlte/extras';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import { Group, Mesh, Quaternion, Vector3 as V3 } from 'three';
+  import type { DriftingEntry } from '$lib/content/types';
   import { ship } from './hover.svelte';
   import { objects } from './objects/registry';
   import LockBox from './select/LockBox.svelte';
@@ -47,7 +48,7 @@
   }: {
     /** Colour of the swarm's orbit line (the planet's data colour). */
     orbitColor: string;
-    entry: Entry;
+    entry: DriftingEntry;
     path: Path;
     ondone: () => void;
     onselect: (slug: string) => void;
@@ -55,9 +56,11 @@
     onhail?: () => void;
   } = $props();
 
-  const spec = $derived(objects[entry.object as ObjectId]);
+  const spec = $derived(objects[entry.object]);
   const group = new Group();
   const body = new Group();
+  /** Invisible hit target, a unit sphere scaled each frame (see HIT_PAD). */
+  const hit = new Mesh();
   const { camera } = useThrelte();
   let progress = 0;
   let pointed = $state(false);
@@ -75,8 +78,13 @@
   const STATION_RATE = 1.4;
   const ndc = new V3();
   let speed = 1;
-  // Hit target grows with distance so far-off flyers stay clickable.
-  let reach = $state(1);
+  /** Hit target radius over the object's own: moving things are hard to click. */
+  const HIT_PAD = 1.6;
+  /** Depth over which the hit target keeps a constant on-screen size. */
+  const HIT_FAR = 12;
+  /** Under reduced motion, objects cross the window at this fraction of their speed. */
+  const CALM_PACE = 0.4;
+  const cursor = useCursor();
 
   const FORWARD = new V3(1, 0, 0);
   const tangent = new V3();
@@ -95,6 +103,7 @@
       wasSelected = selected;
     }
 
+    const pace = prefersReducedMotion.current ? CALM_PACE : 1;
     const stopping = selected && path.stop !== undefined && progress < path.stop;
     if (stopping) {
       // Come about quickly and ease to a stop at the station point.
@@ -104,7 +113,7 @@
       if (path.stop! - progress < 0.002) acquired = true;
     } else {
       speed += ((selected ? 0 : hovered ? 0.15 : 1) - speed) * Math.min(1, delta * 3);
-      progress = Math.min(1, progress + (delta * speed) / path.duration);
+      progress = Math.min(1, progress + (delta * speed * pace) / path.duration);
     }
     path.curve.getPointAt(progress, group.position);
 
@@ -117,20 +126,29 @@
       bank.setFromAxisAngle(FORWARD, Math.max(-0.6, Math.min(0.6, turn * 25)));
       group.quaternion.slerp(heading.multiply(bank), Math.min(1, delta * 4));
     } else {
-      const tumble = (spec.spin ?? 1) * delta * (stopping ? 0.4 : speed);
+      const tumble = (spec.spin ?? 1) * delta * pace * (stopping ? 0.4 : speed);
       group.rotation.x += path.spin.x * tumble;
       group.rotation.y += path.spin.y * tumble;
       group.rotation.z += path.spin.z * tumble;
     }
 
-    reach = Math.max(1, -group.position.z / 12) / (path.scale ?? 1);
+    // Grow the target with distance so far-off flyers stay clickable.
+    const reach = Math.max(1, -group.position.z / HIT_FAR) / (path.scale ?? 1);
+    hit.scale.setScalar(spec.radius * HIT_PAD * reach);
     if (progress >= 1 && !selected) ondone();
   });
 
-  $effect(() => {
-    document.body.style.cursor = pointed ? 'pointer' : '';
-    return () => (document.body.style.cursor = '');
-  });
+  function enter() {
+    pointed = true;
+    ship.hovered = entry.slug;
+    cursor.onPointerEnter();
+  }
+  function leave() {
+    pointed = false;
+    // Another object or a manifest row may own the hover by now.
+    if (ship.hovered === entry.slug) ship.hovered = null;
+    cursor.onPointerLeave();
+  }
 </script>
 
 {#if path.curve instanceof SwarmOrbit}
@@ -138,15 +156,15 @@
 {/if}
 <T is={group}>
   <T is={body}><spec.component /></T>
-  <!-- Generous invisible hit target: moving things are hard to click. -->
-  <T.Mesh
-    onpointerenter={() => ((pointed = true), (ship.hovered = entry.slug))}
-    onpointerleave={() => ((pointed = false), (ship.hovered = null))}
+  <T
+    is={hit}
+    onpointerenter={enter}
+    onpointerleave={leave}
     onclick={(e: IntersectionEvent<MouseEvent>) => (e.stopPropagation(), onselect(entry.slug))}
   >
-    <T.SphereGeometry args={[spec.radius * 1.6 * reach, 12, 8]} />
+    <T.SphereGeometry args={[1, 12, 8]} />
     <T.MeshBasicMaterial visible={false} />
-  </T.Mesh>
+  </T>
   {#if locked}
     <LockBox
       root={group}

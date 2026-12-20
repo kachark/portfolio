@@ -1,5 +1,6 @@
 <script lang="ts">
   import { T } from '@threlte/core';
+  import { onDestroy } from 'svelte';
   import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
   import { rng } from './params';
 
@@ -36,6 +37,7 @@
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geometry.setAttribute('magnitude', new Float32BufferAttribute(magnitudes, 1));
+  onDestroy(() => geometry.dispose());
 
   const vertexShader = `
     attribute float magnitude;

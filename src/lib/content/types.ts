@@ -22,3 +22,8 @@ export interface EntryMeta {
 export interface Entry extends EntryMeta {
   slug: string;
 }
+
+/** An entry whose object drifts outside the window. */
+export interface DriftingEntry extends Entry {
+  object: ObjectId;
+}

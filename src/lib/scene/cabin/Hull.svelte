@@ -1,7 +1,14 @@
+<script module lang="ts">
+  import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+
+  // One-time global setup for the window's area light.
+  RectAreaLightUniformsLib.init();
+</script>
+
 <script lang="ts">
   // The bulkhead with its oversized window, and the commander's desk.
   import { T } from '@threlte/core';
-  import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+  import { onDestroy } from 'svelte';
   import { BackSide, ExtrudeGeometry, Path, Shape } from 'three';
   import {
     DESK_BACK_Z,
@@ -14,8 +21,6 @@
   } from './layout';
 
   let { atmosphere = '#7fb2ff' }: { atmosphere?: string } = $props();
-
-  RectAreaLightUniformsLib.init();
 
   // Bulkhead: a wide plate with a round hole for the glass.
   const wall = new Shape();
@@ -46,6 +51,10 @@
     bevelSize: 0.012,
     bevelSegments: 3,
     curveSegments: 64
+  });
+  onDestroy(() => {
+    wallGeometry.dispose();
+    deskGeometry.dispose();
   });
 </script>
 

@@ -6,10 +6,11 @@
   import { useTask, useThrelte } from '@threlte/core';
   import { untrack } from 'svelte';
   import { CubicBezierCurve3, CurvePath, LineCurve3, Vector3 } from 'three';
-  import type { Entry, ObjectId } from '$lib/content/types';
+  import type { DriftingEntry, Entry } from '$lib/content/types';
+  import { shuffle } from '$lib/random';
   import Drifter, { type Path } from './Drifter.svelte';
   import { DRIFT_FAR, DRIFT_NEAR, fovForAspect } from './layout';
-  import { objects } from './objects/registry';
+  import { isDrifting, objects } from './objects/registry';
   import { selection } from './select/selection.svelte';
   import { SwarmOrbit, swarmPath } from './objects/swarm/orbit';
   import type { PlanetKind } from './planet/params';
@@ -27,18 +28,18 @@
 
   const { size, camera } = useThrelte();
 
-  type Active = { id: number; entry: Entry; path: Path };
+  type Active = { id: number; entry: DriftingEntry; path: Path };
   let active = $state<Active[]>([]);
-  let queue: Entry[] = [];
+  const drifting = $derived(entries.filter(isDrifting));
+  let queue: DriftingEntry[] = [];
   let nextId = 0;
   let timer = FIRST_DELAY;
 
   const between = (a: number, b: number) => a + Math.random() * (b - a);
 
-  function nextEntry(): Entry | undefined {
+  function nextEntry(): DriftingEntry | undefined {
     const busy = new Set(active.map((a) => a.entry.slug));
-    if (queue.length === 0)
-      queue = entries.filter((e) => e.object in objects).sort(() => Math.random() - 0.5);
+    if (queue.length === 0) queue = shuffle(drifting);
     const i = queue.findIndex((e) => !busy.has(e.slug));
     return i < 0 ? undefined : queue.splice(i, 1)[0];
   }
@@ -112,9 +113,9 @@
    * A hail: in from off-screen to a station left of centre (the arm's scan
    * stands on the right), and on out the far side once released.
    */
-  function hailPath(entry: Entry): Path {
+  function hailPath(entry: DriftingEntry): Path {
     if (entry.object === 'swarm') return { ...swarmPath(), stop: orbitStation() };
-    const spec = specOf(entry);
+    const spec = objects[entry.object];
     const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
     const route = new CurvePath<Vector3>();
     if (spec.motion === 'flight') {
@@ -162,7 +163,7 @@
     return best;
   }
 
-  function hail(entry: Entry) {
+  function hail(entry: DriftingEntry) {
     active = active.filter((a) => a.entry.slug !== entry.slug);
     queue = queue.filter((e) => e.slug !== entry.slug);
     active.push({ id: nextId++, entry, path: hailPath(entry) });
@@ -173,19 +174,17 @@
     const slug = selection.slug;
     if (!slug) return;
     untrack(() => {
-      const entry = entries.find((e) => e.slug === slug);
-      if (entry && entry.object in objects && !active.some((a) => a.entry.slug === slug))
-        hail(entry);
+      const entry = drifting.find((e) => e.slug === slug);
+      if (entry && !active.some((a) => a.entry.slug === slug)) hail(entry);
     });
   });
 
-  const specOf = (entry: Entry) => objects[entry.object as ObjectId];
-  const makePath = (entry: Entry) =>
+  const makePath = (entry: DriftingEntry) =>
     entry.object === 'swarm'
       ? { ...swarmPath(), stop: orbitStation() }
-      : specOf(entry).motion === 'flight'
+      : objects[entry.object].motion === 'flight'
         ? flightPath()
-        : driftPath(specOf(entry).depth);
+        : driftPath(objects[entry.object].depth);
 
   useTask((delta) => {
     timer -= delta;

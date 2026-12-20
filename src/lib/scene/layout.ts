@@ -47,5 +47,7 @@ export const DRIFT_FAR = -15;
  *   scene lights define the silhouette; no lights of its own;
  * - may animate its own parts with useTask (panels turning, the swarm
  *   regrouping) but never moves or rotates its root: the Drifter does that;
- * - takes no required props.
+ * - takes no required props;
+ * - disposes in onDestroy whatever it builds with `new` (geometries,
+ *   materials, textures): Threlte disposes only what it creates from <T.*>.
  */

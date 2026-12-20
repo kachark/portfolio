@@ -2,6 +2,7 @@
   import { T, useTask, useThrelte } from '@threlte/core';
   import { HTML } from '@threlte/extras';
   import { onDestroy } from 'svelte';
+  import { prefersReducedMotion } from 'svelte/motion';
   import { Vector3 } from 'three';
   import { cabin } from '$lib/theme/tokens';
   import { ship } from '../hover.svelte';
@@ -14,7 +15,6 @@
   const { camera, renderer } = useThrelte();
   const { suit, head, legs, dispose } = createPoodle();
   onDestroy(dispose);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const projected = new Vector3();
   let cursor: { x: number; y: number } | null = null;
   function track(e: PointerEvent) {
@@ -27,7 +27,7 @@
   let t = 0;
   useTask((delta) => {
     t += delta;
-    const slow = reduced.matches;
+    const slow = prefersReducedMotion.current;
     const time = slow ? t * 0.32 : t;
     let yaw = 0.5 * Math.tanh(2.6 * Math.sin(time * 1.18)) + 0.15 * Math.sin(time * 2);
     let pitch = 0.13 * Math.cos(time * 1.7) - 0.08;

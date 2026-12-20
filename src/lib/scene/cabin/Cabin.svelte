@@ -1,9 +1,9 @@
 <script lang="ts">
   // Everything inside the ship: hull and desk, the hologram manifest, the
   // figurine, the polaroids on the glass, and the arm with its projector: the
-  // selected entry's scan stands on it, its reading panel beside.
+  // selected entry's scan stands on it.
   import { T } from '@threlte/core';
-  import type { Snippet } from 'svelte';
+  import { useCursor } from '@threlte/extras';
   import type { Entry } from '$lib/content/types';
   import type { PlanetKind } from '../planet/params';
   import { dataColor } from '$lib/theme/tokens';
@@ -22,14 +22,12 @@
     atmosphere,
     kind,
     selected,
-    panel,
     onselect
   }: {
     entries: Entry[];
     atmosphere: string;
     kind: PlanetKind;
     selected: string | null;
-    panel?: Snippet;
     onselect: (slug: string) => void;
   } = $props();
 
@@ -41,20 +39,24 @@
     if (entry) shown = entry;
   });
 
-  // Personal objects on the desk and glass open their entries too.
-  const places = ['Switzerland', 'London', 'New York', 'Boston'];
+  // The polaroids on the glass open the places entry.
+  const PLACES = 'places';
+  const cursors = POLAROIDS.map(() => useCursor());
   let hoveredPolaroid = $state<number | null>(null);
-  const hover =
-    (slug: string | null, polaroidIdx: number | null = null) =>
-    () => {
-      ship.hovered = slug;
-      hoveredPolaroid = polaroidIdx;
-      document.body.style.cursor = slug ? 'pointer' : '';
-    };
+  function enter(i: number) {
+    hoveredPolaroid = i;
+    ship.hovered = PLACES;
+    cursors[i].onPointerEnter();
+  }
+  function leave(i: number) {
+    if (hoveredPolaroid === i) hoveredPolaroid = null;
+    if (ship.hovered === PLACES && hoveredPolaroid === null) ship.hovered = null;
+    cursors[i].onPointerLeave();
+  }
 </script>
 
 <Hull {atmosphere} />
-<Hologram {entries} {onselect} />
+<Hologram {entries} {color} {onselect} />
 
 <!-- Decoration only: not selectable. -->
 <T.Group position={BOBBLEHEAD_POSITION.toArray()} rotation.y={0.31}>
@@ -68,14 +70,15 @@
   <T.Group
     position={p.position.toArray()}
     rotation.z={p.tilt}
-    onpointerenter={hover('places', i)}
-    onpointerleave={hover(null)}
-    onclick={() => onselect('places')}
+    onpointerenter={() => enter(i)}
+    onpointerleave={() => leave(i)}
+    onclick={() => onselect(PLACES)}
   >
     <Polaroid
-      label={places[i] ?? ''}
+      label={p.label}
+      tape={p.tape}
       {atmosphere}
-      hovered={hoveredPolaroid === i || (hoveredPolaroid === null && ship.hovered === 'places')}
+      hovered={hoveredPolaroid === i || (hoveredPolaroid === null && ship.hovered === PLACES)}
     />
   </T.Group>
 {/each}
@@ -86,4 +89,4 @@
   {/if}
 {/snippet}
 
-<Arm open={!!selected} {color} {scan} aside={panel} />
+<Arm open={!!selected} {color} {scan} />

@@ -2,7 +2,6 @@
   // The full-window 3D view from the commander's seat.
   import { Canvas } from '@threlte/core';
   import { ACESFilmicToneMapping, SRGBColorSpace } from 'three';
-  import type { Snippet } from 'svelte';
   import type { Entry } from '$lib/content/types';
   import World from './World.svelte';
   import type { PlanetParams } from './planet/params';
@@ -13,7 +12,6 @@
     onselect: (slug: string) => void;
     onrelease: () => void;
     selected: string | null;
-    panel?: Snippet;
   } = $props();
 </script>
 

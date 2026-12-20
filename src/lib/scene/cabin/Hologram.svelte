@@ -4,6 +4,7 @@
   // the matching object outside; choosing one opens it.
   import { T, useTask } from '@threlte/core';
   import { HTML } from '@threlte/extras';
+  import { isolatePointer } from './isolate';
   import { AdditiveBlending, DoubleSide } from 'three';
   import { resolve } from '$app/paths';
   import type { Entry } from '$lib/content/types';
@@ -48,7 +49,12 @@
   </T.Mesh>
 
   <HTML transform position.y={LIFT + 0.06} scale={0.07} pointerEvents="auto">
-    <nav class="holo" style:--boot={Math.min(1, t / 0.9)} aria-label="Manifest">
+    <nav
+      {@attach isolatePointer}
+      class="holo"
+      style:--boot={Math.min(1, t / 0.9)}
+      aria-label="Manifest"
+    >
       <p class="head">Manifest · {entries.length} aboard</p>
       <ol>
         {#each entries as entry (entry.slug)}

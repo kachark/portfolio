@@ -4,7 +4,7 @@
   import { Group, MeshStandardMaterial, Vector3 } from 'three';
   import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
   import type { Snippet } from 'svelte';
-  import { on } from 'svelte/events';
+  import { isolatePointer } from './isolate';
   import { ARM_BASE, PANEL_OPEN, PANEL_SIZE, SCREEN_SCALE } from './layout';
 
   let {
@@ -69,21 +69,6 @@
     ready = progress === 1;
     if (progress === goal) onsettled?.(open);
   });
-
-  // Keep Threlte from raycasting screen input against cabin objects.
-  // on() runs delegated child handlers before stopping propagation.
-  function isolateScreen(node: HTMLElement) {
-    const events = [
-      'pointerdown',
-      'pointermove',
-      'pointerup',
-      'click',
-      'dblclick',
-      'contextmenu'
-    ] as const;
-    const cleanups = events.map((event) => on(node, event, (e) => e.stopPropagation()));
-    return () => cleanups.forEach((cleanup) => cleanup());
-  }
 
   function finish(color: string, metalness = 0.68, roughness = 0.36) {
     return new MeshStandardMaterial({
@@ -202,7 +187,7 @@
   </T.Mesh>
   {#if open && ready && children}
     <HTML transform scale={SCREEN_SCALE} position.z={0.001} pointerEvents="auto">
-      <div {@attach isolateScreen}>{@render children()}</div>
+      <div {@attach isolatePointer}>{@render children()}</div>
     </HTML>
   {/if}
 </T>

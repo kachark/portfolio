@@ -8,7 +8,15 @@
   import { DRIFT_FAR, DRIFT_NEAR, fovForAspect } from './layout';
   import { objects } from './objects/registry';
 
-  let { entries, onselect }: { entries: Entry[]; onselect: (slug: string) => void } = $props();
+  import { swarmPath } from './objects/swarm/orbit';
+  import type { PlanetKind } from './planet/params';
+  import { dataColor } from '$lib/theme/tokens';
+
+  let {
+    entries,
+    onselect,
+    kind
+  }: { kind: PlanetKind; entries: Entry[]; onselect: (slug: string) => void } = $props();
 
   const MAX_ACTIVE = 3;
   const FIRST_DELAY = 1.2;
@@ -99,7 +107,11 @@
 
   const specOf = (entry: Entry) => objects[entry.object as ObjectId];
   const makePath = (entry: Entry) =>
-    specOf(entry).motion === 'flight' ? flightPath() : driftPath(specOf(entry).depth);
+    entry.object === 'swarm'
+      ? swarmPath()
+      : specOf(entry).motion === 'flight'
+        ? flightPath()
+        : driftPath(specOf(entry).depth);
 
   useTask((delta) => {
     timer -= delta;
@@ -113,5 +125,11 @@
 </script>
 
 {#each active as a (a.id)}
-  <Drifter entry={a.entry} path={a.path} ondone={() => remove(a.id)} {onselect} />
+  <Drifter
+    orbitColor={dataColor[kind]}
+    entry={a.entry}
+    path={a.path}
+    ondone={() => remove(a.id)}
+    {onselect}
+  />
 {/each}

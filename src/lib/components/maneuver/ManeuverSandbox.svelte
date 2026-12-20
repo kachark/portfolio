@@ -51,12 +51,18 @@
   });
 
   // --- Drawing --------------------------------------------------------------
+  // Map the pointer through the SVG's on-screen box rather than
+  // getScreenCTM(), which ignores CSS 3D transforms (the sandbox may be shown
+  // on the cabin's arm panel, placed in 3D). The viewBox is fitted with
+  // preserveAspectRatio "xMidYMid meet".
   function toWorld(e: PointerEvent): P2 {
-    const m = svg.getScreenCTM();
-    if (!m) return [0, 0];
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const r = svg.getBoundingClientRect();
+    if (!r.width || !r.height) return [0, 0];
+    const scale = Math.min(r.width / (2 * W), r.height / (2 * H));
+    const x = (e.clientX - (r.left + r.width / 2)) / scale;
+    const y = (e.clientY - (r.top + r.height / 2)) / scale;
     const clamp = (v: number, a: number) => Math.max(-a, Math.min(a, v));
-    return [clamp(p.x, W - 0.1), clamp(-p.y, H - 0.1)];
+    return [clamp(x, W - 0.1), clamp(-y, H - 0.1)];
   }
 
   function down(e: PointerEvent) {

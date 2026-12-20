@@ -13,13 +13,20 @@ export interface ObjectSpec {
   spin?: number;
   /** 'drift' (default) tumbles across the view; 'flight' flies purposeful routes. */
   motion?: 'drift' | 'flight';
+  /**
+   * Depth band [near, far] (negative z) for drifting. Objects without
+   * physical size cues (points of light) belong behind the solid ones, or
+   * they read as far away while overlapping nearer things. Default: the
+   * DRIFT_NEAR..DRIFT_FAR band from layout.ts.
+   */
+  depth?: [number, number];
 }
 
 /** One component per drifting object. Swap Placeholder for the real model. */
 export const objects: Record<ObjectId, ObjectSpec> = {
   satellite: { component: Satellite, radius: 1.45 },
   vehicle: { component: Vehicle, radius: 1.25, motion: 'flight' },
-  swarm: { component: Swarm, radius: 2.5, spin: 0 },
+  swarm: { component: Swarm, radius: 2.5, spin: 0, depth: [-17, -22] },
   humanoid: { component: Placeholder, radius: 1 },
   poodle: { component: Placeholder, radius: 1 }
 };

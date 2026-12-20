@@ -37,8 +37,8 @@
     new Vector3(between(-0.25, 0.25), between(-0.25, 0.25), between(-0.25, 0.25));
 
   /** A drift: enters at one side of the view and leaves at the other, tumbling. */
-  function driftPath(): Path {
-    const z = between(DRIFT_FAR, DRIFT_NEAR);
+  function driftPath(band: [number, number] = [DRIFT_NEAR, DRIFT_FAR]): Path {
+    const z = between(band[1], band[0]);
     const halfH = halfHeightAt(z);
     const halfW = halfH * aspect();
     const dir = Math.random() < 0.5 ? 1 : -1;
@@ -97,7 +97,9 @@
   }
 
   const makePath = (entry: Entry) =>
-    objects[entry.object].motion === 'flight' ? flightPath() : driftPath();
+    objects[entry.object].motion === 'flight'
+      ? flightPath()
+      : driftPath(objects[entry.object].depth);
 
   useTask((delta) => {
     timer -= delta;

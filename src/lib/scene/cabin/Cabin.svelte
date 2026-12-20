@@ -28,8 +28,10 @@
 
   // Personal objects on the desk and glass open their entries too.
   const places = ['Switzerland', 'London', 'New York', 'Boston'];
-  const hover = (slug: string | null) => () => {
+  let hoveredPolaroid = $state<number | null>(null);
+  const hover = (slug: string | null, polaroidIdx: number | null = null) => () => {
     ship.hovered = slug;
+    hoveredPolaroid = polaroidIdx;
     document.body.style.cursor = slug ? 'pointer' : '';
   };
 </script>
@@ -51,11 +53,15 @@
   <T.Group
     position={p.position.toArray()}
     rotation.z={p.tilt}
-    onpointerenter={hover('places')}
+    onpointerenter={hover('places', i)}
     onpointerleave={hover(null)}
     onclick={() => onselect('places')}
   >
-    <Polaroid label={places[i] ?? ''} />
+    <Polaroid
+      label={places[i] ?? ''}
+      {atmosphere}
+      hovered={hoveredPolaroid === i || (hoveredPolaroid === null && ship.hovered === 'places')}
+    />
   </T.Group>
 {/each}
 

@@ -10,6 +10,7 @@
   import Lights from './Lights.svelte';
   import Planet from './planet/Planet.svelte';
   import Starfield from './planet/Starfield.svelte';
+  import { provideFleetColor } from './objects/swarm/fleetColor';
   import type { PlanetParams } from './planet/params';
 
   let {
@@ -26,6 +27,7 @@
     panel?: Snippet;
   } = $props();
 
+  provideFleetColor(() => planet.kind);
   interactivity();
 </script>
 

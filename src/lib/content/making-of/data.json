@@ -1,0 +1,156 @@
+{
+  "agents": [
+    {
+      "name": "lead",
+      "tool": "Claude Code",
+      "work": [],
+      "scale": "~103M tokens"
+    },
+    {
+      "name": "planet",
+      "tool": "Codex",
+      "work": [
+        "Procedural seeded planet + atmosphere + framing"
+      ],
+      "scale": "~1.0M tokens"
+    },
+    {
+      "name": "models",
+      "tool": "Antigravity",
+      "work": [
+        "Satellite and stealth vehicle built in code"
+      ],
+      "scale": "~190 steps"
+    },
+    {
+      "name": "swarm",
+      "tool": "Claude Code",
+      "work": [
+        "OT assignment swarm object",
+        "Round 2: legible swarm (tag, burns, 6-8 agents) + maneuver sandbox on entry page"
+      ],
+      "scale": "~9M tokens"
+    },
+    {
+      "name": "arm",
+      "tool": "Codex",
+      "work": [
+        "Robotic arm + display panel"
+      ],
+      "scale": "~1.8M tokens"
+    },
+    {
+      "name": "desk",
+      "tool": "Antigravity",
+      "work": [
+        "Guitar figurine + polaroids"
+      ],
+      "scale": "~100 steps"
+    },
+    {
+      "name": "scan",
+      "tool": "Claude Code",
+      "work": [
+        "Select, scan, act + Safari hover",
+        "Merge redesign/porthole (fleet + bobble) into redesign/scan and resolve conflicts"
+      ],
+      "scale": "~18M tokens"
+    },
+    {
+      "name": "poodle",
+      "tool": "Codex",
+      "work": [
+        "Lost poodle in a space suit"
+      ],
+      "scale": "~1.1M tokens"
+    },
+    {
+      "name": "fleet",
+      "tool": "Codex",
+      "work": [
+        "Swarm craft as real spacecraft",
+        "Round 2: swarm craft distinct from the satellite"
+      ],
+      "scale": "~11M tokens"
+    },
+    {
+      "name": "bobble",
+      "tool": "Codex",
+      "work": [
+        "Poodle bobblehead",
+        "Stylise the bobblehead head (Koray feedback)",
+        "Coffee mug with steam"
+      ],
+      "scale": "~4M tokens"
+    },
+    {
+      "name": "review",
+      "tool": "Claude Code",
+      "work": [
+        "Read-only code and craft review of the redesign"
+      ],
+      "scale": "n/a"
+    },
+    {
+      "name": "polish",
+      "tool": "Claude Code",
+      "work": [
+        "Review fixes + open-entry composition"
+      ],
+      "scale": "<100k tokens"
+    }
+  ],
+  "counts": {
+    "tasks": "about 15",
+    "notes": "about 45",
+    "problems": "about 30",
+    "reviewFindings": "about 20"
+  },
+  "commits": "about 45",
+  "merges": [
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/planet: procedural seeded planets and starfield"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/swarm: optimal-transport swarm object"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/models: satellite and orbital vehicle"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/swarm round 2: legible swarm and maneuver sandbox"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/arm: articulated display arm"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/desk: guitar figurine and polaroids"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/poodle: lost poodle in a space suit"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/bobble: poodle bobblehead on the desk"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/bobble: vinyl-toy bobblehead head"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/fleet: smallsat craft, impulse plumes, visible orbit"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/scan: select, scan, act"
+    }
+  ]
+}

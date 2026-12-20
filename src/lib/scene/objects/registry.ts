@@ -6,6 +6,8 @@ export interface ObjectSpec {
   component: Component;
   /** Approximate bounding radius; sizes the click target and spacing. */
   radius: number;
+  /** Tumble multiplier; 0 keeps the object facing the camera. Default 1. */
+  spin?: number;
 }
 
 /** One component per drifting object. Swap Placeholder for the real model. */

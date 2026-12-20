@@ -36,9 +36,10 @@
     speed += ((hovered ? 0.15 : 1) - speed) * Math.min(1, delta * 3);
     progress += (delta * speed) / path.duration;
     group.position.lerpVectors(path.from, path.to, progress);
-    group.rotation.x += path.spin.x * delta * speed;
-    group.rotation.y += path.spin.y * delta * speed;
-    group.rotation.z += path.spin.z * delta * speed;
+    const tumble = (spec.spin ?? 1) * delta * speed;
+    group.rotation.x += path.spin.x * tumble;
+    group.rotation.y += path.spin.y * tumble;
+    group.rotation.z += path.spin.z * tumble;
     if (progress >= 1) ondone();
   });
 

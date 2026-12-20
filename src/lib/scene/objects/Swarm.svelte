@@ -10,12 +10,10 @@
     BufferAttribute,
     BufferGeometry,
     Color,
-    Group,
     LineBasicMaterial,
     LineSegments,
     PerspectiveCamera,
     Points,
-    Quaternion,
     ShaderMaterial
   } from 'three';
   import { onOrbit, type Vec3 } from './swarm/cw';
@@ -138,14 +136,7 @@
     return t * t * (3 - 2 * t);
   };
 
-  // The Drifter tumbles its root; a formation seen edge-on hides the matching,
-  // so this inner group undoes the tumble and keeps the swarm facing us.
-  const facing = new Group();
-  const parentTurn = new Quaternion();
-
   useTask((delta) => {
-    if (facing.parent)
-      facing.quaternion.copy(facing.parent.getWorldQuaternion(parentTurn).invert());
     time += Math.min(delta, 0.1);
     if (time >= roundEnd) {
       round = plan(targets, makeAgents(rng(seed++)), time, LEAD);
@@ -216,9 +207,7 @@
   });
 </script>
 
-<T is={facing}>
-  <T is={trails} />
-  <T is={links} />
-  <T is={targetPoints} />
-  <T is={agentPoints} />
-</T>
+<T is={trails} />
+<T is={links} />
+<T is={targetPoints} />
+<T is={agentPoints} />

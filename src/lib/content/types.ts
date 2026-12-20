@@ -1,12 +1,15 @@
-/** Which drifting object outside the porthole stands for an entry. */
+/** Which drifting object outside the window stands for an entry. */
 export type ObjectId = 'satellite' | 'humanoid' | 'vehicle' | 'swarm' | 'poodle';
+
+/** Things inside the cabin that open entries. */
+export type CabinItemId = 'figurine' | 'polaroids';
 
 export type EntryKind = 'work' | 'research' | 'personal';
 
 export interface EntryMeta {
   title: string;
   kind: EntryKind;
-  object: ObjectId;
+  object: ObjectId | CabinItemId;
   /** One line, shown in the manifest and on hover. */
   summary: string;
   org?: string;

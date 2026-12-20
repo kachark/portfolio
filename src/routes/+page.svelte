@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The ship. Loads the 3D porthole when the device can take it; otherwise
-  // (or until it loads) shows a still porthole. The manifest list is always
-  // present, so every entry is reachable without the scene.
+  // The ship. Loads the full-window 3D cabin when the device can take it;
+  // otherwise (or until it loads) shows a still porthole with the manifest as
+  // plain links and entries in a side panel. In 3D the manifest is the desk
+  // hologram and entries open on the robotic arm's panel.
   import { onMount } from 'svelte';
   import { pushState } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -10,12 +11,14 @@
   import { entries } from '$lib/content';
   import { planetFromSeed, randomSeed, type PlanetParams } from '$lib/scene/planet/params';
   import type { Entry } from '$lib/content/types';
-  import type { Component } from 'svelte';
+  import type { Component, Snippet } from 'svelte';
 
-  let Porthole = $state<Component<{
+  let Ship = $state<Component<{
     planet: PlanetParams;
     entries: Entry[];
     onselect: (slug: string) => void;
+    panelOpen: boolean;
+    panel?: Snippet;
   }> | null>(null);
   let seed = $state(0);
   const planet = $derived(planetFromSeed(seed));
@@ -33,7 +36,7 @@
   onMount(async () => {
     const fromUrl = Number(new URLSearchParams(location.search).get('planet'));
     seed = Number.isFinite(fromUrl) && fromUrl > 0 ? fromUrl : randomSeed();
-    if (canRender3D()) Porthole = (await import('$lib/scene/Porthole.svelte')).default;
+    if (canRender3D()) Ship = (await import('$lib/scene/Ship.svelte')).default;
   });
 
   function open(slug: string) {
@@ -51,44 +54,50 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && openSlug && history.back()} />
 
-<main>
-  <section class="view" aria-label="View from the porthole">
-    {#if Porthole}
-      <Porthole {planet} {entries} onselect={open} />
-    {:else}
+{#snippet panel()}
+  <div class="screen">
+    <button class="label close" onclick={() => history.back()}>Retract · Esc</button>
+    {#if openSlug}<EntryView slug={openSlug} />{/if}
+  </div>
+{/snippet}
+
+{#if Ship}
+  <Ship {planet} {entries} onselect={open} panelOpen={!!openSlug} {panel} />
+  <p class="label hud">{planet.designation} · {planet.kind.replace('-', ' ')}</p>
+{:else}
+  <main>
+    <section class="view" aria-label="View from the porthole">
       <div class="still" aria-hidden="true"></div>
-    {/if}
-    {#if seed}
-      <p class="label readout">
-        {planet.designation} · {planet.kind.replace('-', ' ')}
-      </p>
-    {/if}
-  </section>
+      {#if seed}
+        <p class="label readout">{planet.designation} · {planet.kind.replace('-', ' ')}</p>
+      {/if}
+    </section>
 
-  <aside class="console">
-    <p class="label">Manifest</p>
-    <ol>
-      {#each entries as entry (entry.slug)}
-        <li>
-          <a
-            href={resolve('/manifest/[slug]', { slug: entry.slug })}
-            onclick={(e) => onlink(e, entry.slug)}
-          >
-            {entry.title}
-          </a>
-        </li>
-      {/each}
-    </ol>
-    <a class="label" href={resolve('/manifest')}>Text version</a>
-  </aside>
+    <aside class="console">
+      <p class="label">Manifest</p>
+      <ol>
+        {#each entries as entry (entry.slug)}
+          <li>
+            <a
+              href={resolve('/manifest/[slug]', { slug: entry.slug })}
+              onclick={(e) => onlink(e, entry.slug)}
+            >
+              {entry.title}
+            </a>
+          </li>
+        {/each}
+      </ol>
+      <a class="label" href={resolve('/manifest')}>Text version</a>
+    </aside>
 
-  {#if openSlug}
-    <div class="panel" role="dialog" aria-modal="true" aria-label="Manifest entry">
-      <button class="label close" onclick={() => history.back()}>Close · Esc</button>
-      <EntryView slug={openSlug} />
-    </div>
-  {/if}
-</main>
+    {#if openSlug}
+      <div class="panel" role="dialog" aria-modal="true" aria-label="Manifest entry">
+        <button class="label close" onclick={() => history.back()}>Close · Esc</button>
+        <EntryView slug={openSlug} />
+      </div>
+    {/if}
+  </main>
+{/if}
 
 <style>
   main {
@@ -141,6 +150,25 @@
   }
   .console a:hover {
     color: var(--ink);
+  }
+  .hud {
+    position: fixed;
+    top: var(--space-4);
+    left: var(--space-4);
+    margin: 0;
+    pointer-events: none;
+  }
+  /* The arm's display: SCREEN_PX in cabin/layout.ts, rendered onto the panel. */
+  .screen {
+    position: relative;
+    width: 735px;
+    height: 490px;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 40px 48px;
+    background: #0b0e12;
+    color: var(--ink);
+    box-shadow: inset 0 0 40px rgb(156 195 230 / 0.06);
   }
   .panel {
     position: fixed;

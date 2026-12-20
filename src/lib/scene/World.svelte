@@ -1,27 +1,39 @@
 <script lang="ts">
-  // Everything inside the canvas: camera, light, planet, stars, drifters.
-  import { T } from '@threlte/core';
+  // Everything inside the canvas: the viewer, the cabin, and what lies
+  // beyond the window (light, planet, stars, drifting objects).
   import { interactivity } from '@threlte/extras';
+  import type { Snippet } from 'svelte';
   import type { Entry } from '$lib/content/types';
+  import Cabin from './cabin/Cabin.svelte';
+  import CameraRig from './cabin/CameraRig.svelte';
   import Drifters from './Drifters.svelte';
   import Lights from './Lights.svelte';
-  import { CAMERA_FOV } from './layout';
-  import Starfield from './planet/Starfield.svelte';
   import Planet from './planet/Planet.svelte';
+  import Starfield from './planet/Starfield.svelte';
   import type { PlanetParams } from './planet/params';
 
   let {
     planet,
     entries,
-    onselect
-  }: { planet: PlanetParams; entries: Entry[]; onselect: (slug: string) => void } = $props();
+    onselect,
+    panelOpen,
+    panel
+  }: {
+    planet: PlanetParams;
+    entries: Entry[];
+    onselect: (slug: string) => void;
+    panelOpen: boolean;
+    panel?: Snippet;
+  } = $props();
 
   interactivity();
 </script>
 
-<T.PerspectiveCamera makeDefault fov={CAMERA_FOV} near={0.1} far={2000} position={[0, 0, 0]} />
+<CameraRig focused={panelOpen} />
 
 <Lights atmosphere={planet.atmosphere} />
 <Starfield />
 <Planet params={planet} />
 <Drifters {entries} {onselect} />
+
+<Cabin {entries} atmosphere={planet.atmosphere} {panelOpen} {panel} {onselect} />

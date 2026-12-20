@@ -1,0 +1,36 @@
+<script lang="ts">
+  // The viewer's head: rests looking out, turns toward the arm's panel when an
+  // entry is open, and drifts a little with the pointer for depth.
+  import { T, useTask } from '@threlte/core';
+  import { PerspectiveCamera, Vector3 } from 'three';
+  import { CAMERA_FOV } from '../layout';
+  import { CAMERA_IDLE, CAMERA_PANEL } from './layout';
+
+  let { focused }: { focused: boolean } = $props();
+
+  const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.05, 2000);
+  const target = CAMERA_IDLE.target.clone();
+  const pointer = { x: 0, y: 0 };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const want = new Vector3();
+  const look = new Vector3();
+
+  function onpointermove(e: PointerEvent) {
+    pointer.x = (e.clientX / innerWidth) * 2 - 1;
+    pointer.y = (e.clientY / innerHeight) * 2 - 1;
+  }
+
+  useTask((dt) => {
+    const pose = focused ? CAMERA_PANEL : CAMERA_IDLE;
+    const ease = reduced ? 1 : 1 - Math.exp(-dt * 3.2);
+    const sway = reduced || focused ? 0 : 1;
+    want.copy(pose.position).add(look.set(pointer.x * 0.06 * sway, -pointer.y * 0.04 * sway, 0));
+    camera.position.lerp(want, ease);
+    target.lerp(pose.target, ease);
+    camera.lookAt(target);
+  });
+</script>
+
+<svelte:window {onpointermove} />
+
+<T is={camera} makeDefault />

@@ -3,7 +3,7 @@
   // MAX_ACTIVE at a time, cycling through every entry in shuffled order.
   import { useTask, useThrelte } from '@threlte/core';
   import { CubicBezierCurve3, LineCurve3, Vector3 } from 'three';
-  import type { Entry } from '$lib/content/types';
+  import type { Entry, ObjectId } from '$lib/content/types';
   import Drifter, { type Path } from './Drifter.svelte';
   import { CAMERA_FOV, DRIFT_FAR, DRIFT_NEAR } from './layout';
   import { objects } from './objects/registry';
@@ -26,7 +26,8 @@
 
   function nextEntry(): Entry | undefined {
     const busy = new Set(active.map((a) => a.entry.slug));
-    if (queue.length === 0) queue = [...entries].sort(() => Math.random() - 0.5);
+    if (queue.length === 0)
+      queue = entries.filter((e) => e.object in objects).sort(() => Math.random() - 0.5);
     const i = queue.findIndex((e) => !busy.has(e.slug));
     return i < 0 ? undefined : queue.splice(i, 1)[0];
   }
@@ -96,10 +97,9 @@
     return routes[Math.floor(Math.random() * routes.length)]();
   }
 
+  const specOf = (entry: Entry) => objects[entry.object as ObjectId];
   const makePath = (entry: Entry) =>
-    objects[entry.object].motion === 'flight'
-      ? flightPath()
-      : driftPath(objects[entry.object].depth);
+    specOf(entry).motion === 'flight' ? flightPath() : driftPath(specOf(entry).depth);
 
   useTask((delta) => {
     timer -= delta;

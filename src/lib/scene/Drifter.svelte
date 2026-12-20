@@ -22,7 +22,8 @@
   import { T, useTask } from '@threlte/core';
   import { HTML } from '@threlte/extras';
   import { Group, Quaternion, Vector3 as V3 } from 'three';
-  import type { Entry } from '$lib/content/types';
+  import type { Entry, ObjectId } from '$lib/content/types';
+  import { ship } from './hover.svelte';
   import { objects } from './objects/registry';
 
   let {
@@ -32,10 +33,12 @@
     onselect
   }: { entry: Entry; path: Path; ondone: () => void; onselect: (slug: string) => void } = $props();
 
-  const spec = $derived(objects[entry.object]);
+  const spec = $derived(objects[entry.object as ObjectId]);
   const group = new Group();
   let progress = 0;
-  let hovered = $state(false);
+  let pointed = $state(false);
+  // Hovered here, or its row in the hologram manifest.
+  const hovered = $derived(pointed || ship.hovered === entry.slug);
   let speed = 1;
   // Hit target grows with distance so far-off flyers stay clickable.
   let reach = $state(1);
@@ -72,7 +75,7 @@
   });
 
   $effect(() => {
-    document.body.style.cursor = hovered ? 'pointer' : '';
+    document.body.style.cursor = pointed ? 'pointer' : '';
     return () => (document.body.style.cursor = '');
   });
 </script>
@@ -81,8 +84,8 @@
   <spec.component />
   <!-- Generous invisible hit target: moving things are hard to click. -->
   <T.Mesh
-    onpointerenter={() => (hovered = true)}
-    onpointerleave={() => (hovered = false)}
+    onpointerenter={() => ((pointed = true), (ship.hovered = entry.slug))}
+    onpointerleave={() => ((pointed = false), (ship.hovered = null))}
     onclick={() => onselect(entry.slug)}
   >
     <T.SphereGeometry args={[spec.radius * 1.6 * reach, 12, 8]} />

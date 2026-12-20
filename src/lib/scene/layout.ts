@@ -7,7 +7,7 @@
  */
 import { Vector3 } from 'three';
 
-export const CAMERA_FOV = 40;
+export const CAMERA_FOV = 50;
 
 /** The planet: large and far, partly filling the lower part of the porthole. */
 export const PLANET_POSITION = new Vector3(-11, -33, -60);

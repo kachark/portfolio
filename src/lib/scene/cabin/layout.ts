@@ -50,7 +50,7 @@ export const ARM_BASE = new Vector3(2.05, -0.25, -2.75);
  * panel and the window stays clear for the locked object.
  */
 export const PROJECTOR_OPEN = {
-  position: new Vector3(0.86, -0.46, -1.5),
+  position: new Vector3(0.68, -0.46, -1.5),
   rotation: new Euler(0, -0.11, 0)
 };
 /** Radius of the scan (the hologram of the selected object) above the projector. */

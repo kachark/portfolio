@@ -8,6 +8,7 @@ import {
   Color,
   DoubleSide,
   EdgesGeometry,
+  InstancedMesh,
   LineBasicMaterial,
   LineSegments,
   Mesh,
@@ -17,6 +18,8 @@ import {
 
 export interface Holo {
   surface: ShaderMaterial;
+  /** For parts that were glass: the same look, much fainter. */
+  faint: ShaderMaterial;
   edges: LineBasicMaterial;
   /** Seconds; drives the sweep and flicker. */
   tick(time: number, power: number): void;
@@ -33,7 +36,8 @@ export function hologram(color: string, radius: number, reduced: boolean): Holo 
       time: { value: 0 },
       power: { value: 1 },
       radius: { value: radius },
-      sweep: { value: reduced ? 0 : 1 }
+      sweep: { value: reduced ? 0 : 1 },
+      gain: { value: 1 }
     },
     vertexShader: /* glsl */ `
       varying vec3 vNormal;
@@ -41,9 +45,15 @@ export function hologram(color: string, radius: number, reduced: boolean): Holo 
       varying float vY;
       uniform float radius;
       void main() {
-        vec4 world = modelMatrix * vec4(position, 1.0);
+        vec4 local = vec4(position, 1.0);
+        vec3 n = normal;
+        #ifdef USE_INSTANCING
+          local = instanceMatrix * local;
+          n = mat3(instanceMatrix) * n;
+        #endif
+        vec4 world = modelMatrix * local;
         vec4 mv = viewMatrix * world;
-        vNormal = normalize(mat3(viewMatrix) * mat3(modelMatrix) * normal);
+        vNormal = normalize(mat3(viewMatrix) * mat3(modelMatrix) * n);
         vView = -mv.xyz;
         vY = world.y;
         gl_Position = projectionMatrix * mv;
@@ -54,6 +64,7 @@ export function hologram(color: string, radius: number, reduced: boolean): Holo 
       uniform float power;
       uniform float radius;
       uniform float sweep;
+      uniform float gain;
       varying vec3 vNormal;
       varying vec3 vView;
       varying float vY;
@@ -64,7 +75,7 @@ export function hologram(color: string, radius: number, reduced: boolean): Holo 
         float band = sweep * exp(-pow((fract(vY / (radius * 2.6) - time * 0.22) - 0.5) * 9.0, 2.0));
         float a = (0.05 + 0.75 * fresnel) * lines + 0.35 * band;
         float flicker = 0.94 + 0.06 * sin(time * 47.0);
-        gl_FragColor = vec4(tint * a * power * flicker, 1.0);
+        gl_FragColor = vec4(tint * a * power * flicker * gain, 1.0);
       }`,
     transparent: true,
     blending: AdditiveBlending,
@@ -72,6 +83,8 @@ export function hologram(color: string, radius: number, reduced: boolean): Holo 
     side: DoubleSide,
     toneMapped: false
   });
+  const faint = surface.clone();
+  faint.uniforms.gain.value = 0.22;
   const edges = new LineBasicMaterial({
     color: tint,
     transparent: true,
@@ -84,19 +97,28 @@ export function hologram(color: string, radius: number, reduced: boolean): Holo 
 
   return {
     surface,
+    faint,
     edges,
     tick(time, power) {
-      surface.uniforms.time.value = time;
-      surface.uniforms.power.value = power;
+      for (const m of [surface, faint]) {
+        m.uniforms.time.value = time;
+        m.uniforms.power.value = power;
+      }
       edges.opacity = 0.28 * power;
     },
     apply(root) {
       root.traverse((o) => {
         if (o.userData.holo) return;
         if (o instanceof Mesh) {
-          if (o.material !== surface) o.material = surface;
+          const was = o.material;
+          if (was !== surface && was !== faint) {
+            // Glass and other see-through parts stay faint.
+            const clear = !Array.isArray(was) && was.transparent && was.opacity < 0.5;
+            o.material = clear ? faint : surface;
+          }
           o.castShadow = o.receiveShadow = false;
-          if (!o.userData.holoEdges && o.geometry) {
+          // Edges of an instanced part would draw once, at its origin.
+          if (!o.userData.holoEdges && o.geometry && !(o instanceof InstancedMesh)) {
             const geometry = new EdgesGeometry(o.geometry, 28);
             const line = new LineSegments(geometry, edges);
             line.userData.holo = true;
@@ -111,6 +133,7 @@ export function hologram(color: string, radius: number, reduced: boolean): Holo 
     },
     dispose() {
       surface.dispose();
+      faint.dispose();
       edges.dispose();
       for (const m of made) m.geometry.dispose();
     }

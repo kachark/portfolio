@@ -37,7 +37,9 @@
       if (!(o instanceof Mesh) || !o.visible || !o.geometry) return;
       o.geometry.computeBoundingBox();
       if (!o.geometry.boundingBox) return;
-      local.union(b.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(toRoot, o.matrixWorld)));
+      local.union(
+        b.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(toRoot, o.matrixWorld))
+      );
     });
     if (local.isEmpty())
       local.setFromCenterAndSize(new Vector3(), new Vector3().setScalar(radius * 1.4));
@@ -63,7 +65,11 @@
       y1 = -Infinity;
     for (let k = 0; k < 8; k++) {
       corner
-        .set(k & 1 ? local.max.x : local.min.x, k & 2 ? local.max.y : local.min.y, k & 4 ? local.max.z : local.min.z)
+        .set(
+          k & 1 ? local.max.x : local.min.x,
+          k & 2 ? local.max.y : local.min.y,
+          k & 4 ? local.max.z : local.min.z
+        )
         .applyMatrix4(root.matrixWorld)
         .project(cam);
       x0 = Math.min(x0, corner.x);
@@ -78,8 +84,14 @@
     let w = px(x1 - x0) + 2 * PAD;
     let y = py(y1 - centre.y) - PAD;
     let h = py(y0 - y1) + 2 * PAD;
-    if (w < MIN) ((x -= (MIN - w) / 2), (w = MIN));
-    if (h < MIN) ((y -= (MIN - h) / 2), (h = MIN));
+    if (w < MIN) {
+      x -= (MIN - w) / 2;
+      w = MIN;
+    }
+    if (h < MIN) {
+      y -= (MIN - h) / 2;
+      h = MIN;
+    }
     const shown = centre.z < 1 && Math.abs(centre.x) < 1.1 && Math.abs(centre.y) < 1.1;
     const r = (v: number) => Math.round(v);
     if (r(x) !== box.x || r(y) !== box.y || r(w) !== box.w || r(h) !== box.h || shown !== box.shown)
@@ -141,15 +153,17 @@
   }
   p {
     position: absolute;
-    top: calc(100% + 6px);
+    bottom: calc(100% + 6px);
     left: 0;
     margin: 0;
     white-space: nowrap;
     font-family: var(--font-mono);
     font-size: 0.6875rem;
     letter-spacing: 0.12em;
+    padding: 0.15rem 0.4rem;
     color: var(--c);
-    text-shadow: 0 0 6px rgb(0 0 0 / 0.9);
+    background: rgb(0 0 0 / 0.62);
+    border-left: 1.5px solid var(--c);
     font-variant-numeric: tabular-nums;
   }
   /* Two blinks, then hold. */

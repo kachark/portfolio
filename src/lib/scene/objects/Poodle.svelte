@@ -6,6 +6,10 @@
   import { cabin } from '$lib/theme/tokens';
   import { ship } from '../hover.svelte';
   import { createPoodle } from './poodle';
+  import { inScan } from '../select/context';
+
+  // No LOST CARGO tag on the poodle's hologram in the arm's scan.
+  const scanned = inScan();
 
   const { camera, renderer } = useThrelte();
   const { suit, head, legs, dispose } = createPoodle();
@@ -56,7 +60,7 @@
   }}
 />
 <T is={suit} />
-{#if ship.hovered !== 'poodle'}
+{#if ship.hovered !== 'poodle' && !scanned}
   <HTML center position={[0, 0.985, 0]} pointerEvents="none">
     <span style:--signal={cabin.signal}>! LOST CARGO</span>
   </HTML>

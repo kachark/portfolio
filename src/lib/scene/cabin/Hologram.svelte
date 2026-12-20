@@ -41,8 +41,10 @@
     for (const a of sheet.querySelectorAll<HTMLElement>('[data-row]')) {
       let top = 0;
       let left = 0;
-      for (let n: HTMLElement | null = a; n && n !== sheet; n = n.offsetParent as HTMLElement)
-        ((top += n.offsetTop), (left += n.offsetLeft));
+      for (let n: HTMLElement | null = a; n && n !== sheet; n = n.offsetParent as HTMLElement) {
+        top += n.offsetTop;
+        left += n.offsetLeft;
+      }
       if (x >= left && x <= left + a.offsetWidth && y >= top && y <= top + a.offsetHeight)
         return a.dataset.row ?? null;
     }
@@ -137,13 +139,18 @@
             </li>
           {/each}
         </ol>
-        <a class={['foot', { lit: pointed === 'text' }]} data-row="text" href={resolve('/manifest')}
-          >Text version</a
+        <a
+          class={['foot', { lit: pointed === 'text' }]}
+          data-row="text"
+          href={resolve('/manifest')}
         >
+          Text version
+        </a>
       </nav>
     </div>
   </HTML>
 </T.Group>
+
 <style>
   .anchor {
     transform: translateY(-50%);

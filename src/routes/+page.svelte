@@ -49,6 +49,13 @@
   }
   const release = () => openSlug && history.back();
 
+  /** Move focus into the panel; give it back (e.g. to the manifest row) on release. */
+  function focusHere(node: HTMLElement) {
+    const from = document.activeElement as HTMLElement | null;
+    node.focus({ preventScroll: true });
+    return () => from?.isConnected && from.focus({ preventScroll: true });
+  }
+
   function onlink(event: MouseEvent, slug: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
@@ -63,19 +70,21 @@
 <!-- The reading panel beside the arm's scan: crisp DOM in the reading fonts.
      Focus moves here when it opens; the manifest stays the way in. -->
 {#snippet panel()}
-  <section
-    class="reading"
-    tabindex="-1"
-    aria-label="Selected entry"
-    {@attach (node) => node.focus({ preventScroll: true })}
-  >
+  <section class="reading" tabindex="-1" aria-label="Selected entry" {@attach focusHere}>
     <button class="label close" onclick={release}>Release · Esc</button>
     {#if openSlug}<EntryView slug={openSlug} />{/if}
   </section>
 {/snippet}
 
 {#if Ship}
-  <Ship {planet} {entries} onselect={open} onrelease={release} selected={openSlug ?? null} {panel} />
+  <Ship
+    {planet}
+    {entries}
+    onselect={open}
+    onrelease={release}
+    selected={openSlug ?? null}
+    {panel}
+  />
   <p class="label hud">{planet.designation} · {planet.kind.replace('-', ' ')}</p>
 {:else}
   <main>
@@ -175,8 +184,8 @@
   .reading {
     position: relative;
     box-sizing: border-box;
-    width: clamp(18rem, 26vw, 25rem);
-    max-height: min(70vh, 40rem);
+    width: clamp(17rem, 23vw, 23rem);
+    max-height: min(50vh, 32rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--space-5) var(--space-4) var(--space-4);

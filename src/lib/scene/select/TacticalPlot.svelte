@@ -85,7 +85,7 @@
 
 <div class="plot" style:--data={color}>
   <p class="head">
-    <span>Tactical · relative orbit plane</span><span class="state">{status}</span>
+    <span>Tactical plot</span><span class="state">{status}</span>
   </p>
   <svg
     bind:this={svg}
@@ -120,7 +120,9 @@
       <button type="button" onclick={() => preset(p.id)}>{p.label}</button>
     {/each}
     {#if report.cost && commanded}
-      <span class="dv">Δv {report.cost.optimal.toFixed(2)}{pct > 0 ? ` · nearest +${pct}%` : ''}</span>
+      <span class="dv">
+        Δv {report.cost.optimal.toFixed(2)}{pct > 0 ? ` · nearest +${pct}%` : ''}
+      </span>
     {/if}
   </div>
   <p class="visually-hidden" aria-live="polite">{status}</p>
@@ -136,7 +138,11 @@
     text-transform: uppercase;
     color: var(--data);
     background:
-      repeating-linear-gradient(0deg, color-mix(in oklab, var(--data) 7%, transparent) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(
+        0deg,
+        color-mix(in oklab, var(--data) 7%, transparent) 0 1px,
+        transparent 1px 3px
+      ),
       color-mix(in oklab, var(--data) 5%, transparent);
     border: 1px solid color-mix(in oklab, var(--data) 35%, transparent);
     border-radius: 3px;

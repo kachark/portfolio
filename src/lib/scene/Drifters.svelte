@@ -111,7 +111,7 @@
     const route = new CurvePath<Vector3>();
     if (spec.motion === 'flight') {
       // From behind the viewer, past the window, braking to hold in view.
-      const station = v(-1.6, 0.6, -11);
+      const station = v(-2.7, 1.3, -11);
       route.add(new CubicBezierCurve3(v(4, -2, 6), v(3, -1.5, -4), v(0, 0.8, -10), station));
       route.add(new CubicBezierCurve3(station, v(-3, 0.4, -12), v(-8, -1, -50), v(-12, -3, -150)));
     } else {
@@ -119,8 +119,8 @@
       const z = (near + far) / 2 + 1;
       const halfH = halfHeightAt(z);
       const halfW = halfH * aspect();
-      const station = v(-0.32 * halfW, 0.22 * halfH, z);
-      route.add(new LineCurve3(v(-(halfW + 4), 0.35 * halfH, z - 1), station));
+      const station = v(-0.34 * halfW, 0.36 * halfH, z);
+      route.add(new LineCurve3(v(-(halfW + 4), 0.45 * halfH, z - 1), station));
       route.add(new LineCurve3(station, v(halfW + 4, 0.05 * halfH, z + 1)));
     }
     const lengths = route.getCurveLengths();

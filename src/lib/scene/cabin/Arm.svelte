@@ -234,9 +234,10 @@
   {/if}
 
   {#if open && ready && aside}
-    <!-- Screen-aligned (no 3D transform): the panel's right edge sits just
-         left of the scan, vertically centred on it. -->
-    <HTML position={[-SCAN_RADIUS - 0.08, 0.1 + SCAN_RADIUS + 0.06, 0]} pointerEvents="auto">
+    <!-- Screen-aligned (no 3D transform): the panel stands on the projector's
+         level, its right edge just left of the scan, leaving the window above
+         it clear for the locked object. -->
+    <HTML position={[-SCAN_RADIUS - 0.06, 0.02, 0]} pointerEvents="auto">
       <div class="aside" {@attach isolatePointer}>{@render aside()}</div>
     </HTML>
   {/if}
@@ -244,6 +245,6 @@
 
 <style>
   .aside {
-    transform: translate(-100%, -50%);
+    transform: translate(-100%, -100%);
   }
 </style>

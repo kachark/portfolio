@@ -5,7 +5,7 @@
   // scan is its tactical plot instead.
   import { T, useTask } from '@threlte/core';
   import { HTML } from '@threlte/extras';
-  import { onDestroy, type Component } from 'svelte';
+  import type { Component } from 'svelte';
   import { Group } from 'three';
   import type { Entry, ObjectId } from '$lib/content/types';
   import Figurine from '../cabin/Figurine.svelte';
@@ -13,12 +13,14 @@
   import { SCAN_RADIUS } from '../cabin/layout';
   import { objects } from '../objects/registry';
   import { isolatePointer } from '../cabin/isolate';
+  import { markScan } from './context';
   import { hologram } from './holo';
   import { selection } from './selection.svelte';
   import TacticalPlot from './TacticalPlot.svelte';
 
   let { entry, color }: { entry: Entry; color: string } = $props();
 
+  markScan();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // What to project, how big it is, and where its centre sits.
@@ -30,8 +32,11 @@
   });
   const isPlot = $derived(entry.object === 'swarm');
 
-  // svelte-ignore state_referenced_locally -- the scan is remade for each entry (keyed by the caller)
-  const holo = hologram(color, SCAN_RADIUS, reduced);
+  const holo = $derived(hologram(color, SCAN_RADIUS, reduced));
+  $effect(() => {
+    const made = holo;
+    return () => made.dispose();
+  });
   const turn = new Group();
   const inner = new Group();
   let time = 0;
@@ -41,7 +46,6 @@
     holo.tick(time, Math.min(1, time / 0.5));
     holo.apply(inner);
   });
-  onDestroy(() => holo.dispose());
 
   const outside = $derived(entry.object in objects);
   const callouts = $derived(
@@ -58,20 +62,21 @@
 </script>
 
 {#if isPlot}
-  <HTML center position.y={0.02} pointerEvents="auto">
+  <HTML center position={[-0.05, 0.02, 0]} pointerEvents="auto">
     <div {@attach isolatePointer}><TacticalPlot {color} /></div>
   </HTML>
 {:else}
   <T is={turn}>
-    <T is={inner} scale={SCAN_RADIUS / model.radius} position.y={model.lift * (SCAN_RADIUS / model.radius)}>
+    <T
+      is={inner}
+      scale={SCAN_RADIUS / model.radius}
+      position.y={model.lift * (SCAN_RADIUS / model.radius)}
+    >
       {#if entry.object === 'polaroids'}<Polaroid label="" />{:else}<model.component />{/if}
     </T>
   </T>
   {#each callouts as text, i (i)}
-    <HTML
-      position={[SCAN_RADIUS * 0.82, SCAN_RADIUS * (0.7 - i * 0.62), 0]}
-      pointerEvents="none"
-    >
+    <HTML position={[SCAN_RADIUS * 0.82, SCAN_RADIUS * (0.7 - i * 0.62), 0]} pointerEvents="none">
       <p class="callout" style:--data={color}>{text}</p>
     </HTML>
   {/each}

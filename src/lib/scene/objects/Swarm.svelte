@@ -234,7 +234,11 @@
     r.sizes = round.agents.map((a) => a.size);
     r.slots = slots ? slots.map(toP) : orbits.map((o) => toP(onOrbit(o, N, time).r));
     r.phase = pending ? 'idle' : time < arrivalOf(round) ? 'maneuver' : 'holding';
-    if (!commandId) ((r.match = pending ? null : round.match), (r.arcs = null), (r.cost = null));
+    if (!commandId) {
+      r.match = pending ? null : round.match;
+      r.arcs = null;
+      r.cost = null;
+    }
   }
 
   useTask((delta) => {

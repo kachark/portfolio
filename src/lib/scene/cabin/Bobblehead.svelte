@@ -34,10 +34,16 @@
     pitchRate = 0,
     rollRate = 0;
 
+  // A tap flicks the head in a random direction (nod, sway or anything between),
+  // added to whatever wobble is already going so repeated taps build up.
+  const TAP_KICK = 5.1;
+  const TAP_KICK_GENTLE = 0.21;
   function tap(event: { stopPropagation(): void }) {
     event.stopPropagation();
-    pitchRate = reduced.matches ? 0.18 : 4.3;
-    rollRate = reduced.matches ? -0.1 : -2.8;
+    const kick = reduced.matches ? TAP_KICK_GENTLE : TAP_KICK * (0.75 + 0.25 * Math.random());
+    const heading = Math.random() * Math.PI * 2;
+    pitchRate += kick * Math.cos(heading);
+    rollRate += kick * Math.sin(heading);
   }
 
   useTask((dt) => {

@@ -82,7 +82,7 @@ export interface Agent {
   size: number;
   weight: number;
   transfer: number;
-  /** State when the round starts (at rest). */
+  /** Where it holds station (at rest) until the maneuver. */
   start: State;
 }
 
@@ -182,9 +182,9 @@ export function transferTo(agent: Agent, dep: State, target: Target, tAssign: nu
 }
 
 /**
- * Solve the round: every agent coasts for `lead` seconds, then the optimal
- * assignment (Hungarian on the dynamics cost) is made. Pass `match` to fly a
- * given assignment instead.
+ * Solve the round: the fleet holds station for `lead` seconds, then the
+ * optimal assignment (Hungarian on the dynamics cost) is made and flown. Pass
+ * `match` to fly a given assignment instead.
  */
 export function plan(
   targets: Target[],
@@ -194,7 +194,7 @@ export function plan(
   match?: number[]
 ): Plan {
   const tAssign = t0 + lead;
-  const depart = agents.map((a) => propagate(a.start, N, lead));
+  const depart = agents.map((a) => a.start);
   const transfers = agents.map((a, i) => targets.map((t) => transferTo(a, depart[i], t, tAssign)));
   const cost = transfers.map((row) => row.map((x) => x.cost));
   return { t0, tAssign, agents, match: match ?? assign(cost), depart, transfers, cost };
@@ -215,7 +215,7 @@ export const planCost = (p: Plan, match = p.match) =>
 /** Where agent i is at absolute time t. */
 export function agentAt(p: Plan, targets: Target[], i: number, t: number): Vec3 {
   const a = p.agents[i];
-  if (t < p.tAssign) return propagate(a.start, N, Math.max(0, t - p.t0)).r;
+  if (t < p.tAssign) return a.start.r;
   const dt = t - p.tAssign;
   if (dt < a.transfer) return propagate({ r: p.depart[i].r, v: transferOf(p, i).v0 }, N, dt).r;
   return targets[p.match[i]](t).r;

@@ -12,11 +12,13 @@
     BufferAttribute,
     BufferGeometry,
     Color,
+    Group,
     LineBasicMaterial,
     LineSegments,
     PerspectiveCamera,
     Points,
-    ShaderMaterial
+    ShaderMaterial,
+    Vector3
   } from 'three';
   import { norm, onOrbit, type Vec3 } from './swarm/cw';
   import {
@@ -36,9 +38,11 @@
   const AMBER = new Color('#e2a65a');
   const BLUE = new Color('#9cc3e6');
 
-  // Round timeline (seconds from the round's start).
-  const FIRST_LEAD = 6; // first round: assign once the swarm is in view
-  const LEAD = 2.2;
+  // Round timeline (seconds from the round's start). The fleet holds station
+  // until the swarm is well inside the view, then the tag comes on and the
+  // maneuver follows TAG_BEFORE later.
+  const MIN_HOLD = 1.5;
+  const PENDING = 1e4; // provisional assignment time while waiting to be seen
   const HOLD = 7; // in formation after the last arrival
   const FADE = 1.6;
   const TRAIL = 14; // samples per trail
@@ -51,8 +55,9 @@
   let seed = Math.floor(Math.random() * 1e9);
   const orbits = makeTargets(rng(seed++));
   const targets = orbits.map(alongside);
-  let round: Plan = plan(targets, makeAgents(rng(seed++)), 0, FIRST_LEAD);
-  let roundEnd = endOf(round);
+  let round: Plan = plan(targets, makeAgents(rng(seed++)), 0, PENDING);
+  let pending = true;
+  let roundEnd = Infinity;
   let time = 0;
   let tagOn = $state(false);
   // Largest impulse of the round: flares scale against it.
@@ -155,6 +160,14 @@
   const { renderer, size, camera } = useThrelte();
   const tmp = new Float32Array(3);
 
+  const root = new Group();
+  const here = new Vector3();
+  /** Is the swarm's centre well inside the view (not at the porthole's edge)? */
+  function inView() {
+    root.getWorldPosition(here).project(camera.current);
+    return here.z < 1 && Math.abs(here.x) < 0.42 && Math.abs(here.y) < 0.5;
+  }
+
   const smooth = (e0: number, e1: number, x: number) => {
     const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
     return t * t * (3 - 2 * t);
@@ -163,7 +176,14 @@
   useTask((delta) => {
     time += Math.min(delta, 0.1);
     if (time >= roundEnd) {
-      round = plan(targets, makeAgents(rng(seed++)), time, LEAD);
+      round = plan(targets, makeAgents(rng(seed++)), time, PENDING);
+      pending = true;
+      roundEnd = Infinity;
+    }
+    if (pending && time - round.t0 > MIN_HOLD && inView()) {
+      // Agents hold station until tAssign, so re-planning here is seamless.
+      round = plan(targets, round.agents, round.t0, time + TAG_BEFORE - round.t0);
+      pending = false;
       roundEnd = endOf(round);
       dvMax = maxBurn(round);
     }
@@ -288,12 +308,14 @@
   });
 </script>
 
-<T is={trails} />
-<T is={links} />
-<T is={plumes} />
-<T is={targetPoints} />
-<T is={agentPoints} />
-<T is={flarePoints} />
+<T is={root}>
+  <T is={trails} />
+  <T is={links} />
+  <T is={plumes} />
+  <T is={targetPoints} />
+  <T is={agentPoints} />
+  <T is={flarePoints} />
+</T>
 
 {#if tagOn}
   <!-- Comms tag: an incoming-message flicker above the swarm. -->

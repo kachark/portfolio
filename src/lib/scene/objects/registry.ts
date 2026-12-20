@@ -1,3 +1,4 @@
+import Poodle from './Poodle.svelte';
 import type { Component } from 'svelte';
 import type { ObjectId } from '$lib/content/types';
 import Placeholder from './Placeholder.svelte';
@@ -28,5 +29,5 @@ export const objects: Record<ObjectId, ObjectSpec> = {
   vehicle: { component: Vehicle, radius: 1.25, motion: 'flight' },
   swarm: { component: Swarm, radius: 2.5, spin: 0, depth: [-17, -22] },
   humanoid: { component: Placeholder, radius: 1 },
-  poodle: { component: Placeholder, radius: 1 }
+  poodle: { component: Poodle, radius: 1, spin: 0.035 }
 };

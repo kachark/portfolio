@@ -21,7 +21,10 @@
 
   let { standalone = false }: { standalone?: boolean } = $props();
   // World supplies the event context everywhere except the lab.
-  if (untrack(() => standalone)) interactivity();
+  const inLab = untrack(() => standalone);
+  if (inLab) interactivity();
+  // OrbitControls traverses a much larger radius than the cabin camera.
+  const response = inLab ? 0.55 : 9;
   const { camera } = useThrelte();
   const { head, dispose } = createPoodleHead();
   const pivot = new Group();
@@ -44,8 +47,8 @@
     const gentle = reduced.matches;
     // Integrate a velocity-dependent force over the camera displacement.
     if (initialized && !gentle) {
-      pitchRate += 9 * (previous.z - pos.z + pos.y - previous.y);
-      rollRate += 9 * (pos.x - previous.x);
+      pitchRate += response * (previous.z - pos.z + pos.y - previous.y);
+      rollRate += response * (pos.x - previous.x);
     }
     previous.copy(pos);
     initialized = true;
@@ -76,10 +79,10 @@
 
   // Haunches tucked behind the straight forelegs, with clipped ankles and a pom tail.
   type XYZ = [number, number, number];
-  const parts: [XYZ, XYZ, string, number?][] = [
-    [[0, 0.2, -0.035], [0.119, 0.162, 0.138], '#552b18', 0.28],
+  const parts: [XYZ, XYZ, string, XYZ?][] = [
+    [[0, 0.2, -0.035], [0.119, 0.162, 0.138], '#552b18', [0.28, 0, 0]],
     [[0, 0.267, 0.03], [0.123, 0.105, 0.105], '#70391e'],
-    [[-0.105, 0.116, -0.151], [0.12, 0.026, 0.028], '#4a2a1c', -0.34],
+    [[-0.105, 0.116, -0.151], [0.12, 0.026, 0.028], '#4a2a1c', [0, 0, -0.34]],
     [[-0.215, 0.16, -0.152], [0.061, 0.064, 0.061], '#854627']
   ];
   for (const side of [-1, 1]) {
@@ -102,7 +105,7 @@
   parts.forEach(([position, scale, color, tilt], i) => {
     transform.position.set(...position);
     transform.scale.set(...scale);
-    transform.rotation.x = tilt ?? 0;
+    transform.rotation.set(...(tilt ?? ([0, 0, 0] as XYZ)));
     transform.updateMatrix();
     body.setMatrixAt(i, transform.matrix);
     body.setColorAt(i, new Color(color));
@@ -156,13 +159,22 @@
     <T.MeshBasicMaterial map={label} toneMapped={false} />
   </T.Mesh>
   <T is={body} />
-  <T.Mesh position.y={0.344}>
+  <T.Mesh position={[0, 0.344, 0.023]}>
     <T.CylinderGeometry args={[0.094, 0.103, 0.037, 40]} />
     <T.MeshStandardMaterial color={cabin.signal} roughness={0.52} />
   </T.Mesh>
-  <T.Mesh position={[0, 0.31, 0.132]} rotation.x={Math.PI / 2}>
+  <T.Mesh position={[0, 0.337, 0.111]} rotation.y={Math.PI / 2}>
+    <T.TorusGeometry args={[0.021, 0.0045, 8, 24]} />
+    <T.MeshStandardMaterial color={cabin.brass} metalness={0.45} />
+  </T.Mesh>
+  <T.Mesh position={[0, 0.306, 0.134]} rotation.x={Math.PI / 2 - 0.35}>
     <T.CylinderGeometry args={[0.032, 0.032, 0.009, 24]} />
-    <T.MeshStandardMaterial color={cabin.brass} metalness={0.65} roughness={0.35} />
+    <T.MeshStandardMaterial
+      color={cabin.brass}
+      emissive="#39270e"
+      metalness={0.45}
+      roughness={0.35}
+    />
   </T.Mesh>
   <T is={pivot} position.y={0.35}>
     <T.Mesh>

@@ -9,11 +9,24 @@
     MathUtils,
     type Vector3
   } from 'three';
-  import { orbitStart, orbitEnd, orbitPoint, ORBIT_RADIUS } from './orbit';
+  import { untrack } from 'svelte';
+  import type { SwarmOrbit } from './orbit';
 
-  let { position, color }: { position: Vector3; color: string } = $props();
+  let { orbit, position, color }: { orbit: SwarmOrbit; position: Vector3; color: string } =
+    $props();
 
-  const points = Array.from({ length: 257 }, (_, i) => orbitPoint((i * Math.PI) / 128));
+  const SEGMENTS = 256;
+  const END_FADE = 4;
+  const FULL_OPACITY = 0.42;
+  const CLEAR_RADIUS = 7;
+  const FADE_SPAN = 1.75;
+  // Drifter keys the line by orbit, so each pass owns its geometry.
+  const curve = untrack(() => orbit);
+  const orbitStart = curve.getPoint(0);
+  const orbitEnd = curve.getPoint(1);
+  const points = Array.from({ length: SEGMENTS + 1 }, (_, i) =>
+    curve.pointAtAngle((i * 2 * Math.PI) / SEGMENTS)
+  );
   const geometry = new BufferGeometry().setFromPoints(points);
   const colors = new Float32BufferAttribute(new Float32Array(points.length * 4).fill(1), 4);
   geometry.setAttribute('color', colors);
@@ -35,9 +48,12 @@
   useTask(() => {
     // Use chord distance so the fade stays attached when hover slows the path.
     const edge = Math.min(position.distanceTo(orbitStart), position.distanceTo(orbitEnd));
-    material.opacity = 0.42 * MathUtils.smoothstep(edge, 0, 4);
+    material.opacity = FULL_OPACITY * MathUtils.smoothstep(edge, 0, END_FADE);
     points.forEach((point, i) => {
-      colors.setW(i, 1 - MathUtils.smoothstep(point.distanceTo(position), 7, ORBIT_RADIUS * 1.75));
+      colors.setW(
+        i,
+        1 - MathUtils.smoothstep(point.distanceTo(position), CLEAR_RADIUS, curve.radius * FADE_SPAN)
+      );
     });
     colors.needsUpdate = true;
   });

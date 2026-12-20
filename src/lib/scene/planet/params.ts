@@ -44,5 +44,5 @@ export function planetFromSeed(seed: number): PlanetParams {
 }
 
 export function randomSeed() {
-  return Math.floor(Math.random() * 1e6);
+  return 1 + Math.floor(Math.random() * 1e6);
 }

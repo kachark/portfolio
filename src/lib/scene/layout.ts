@@ -10,8 +10,8 @@ import { Vector3 } from 'three';
 export const CAMERA_FOV = 40;
 
 /** The planet: large and far, partly filling the lower part of the porthole. */
-export const PLANET_POSITION = new Vector3(-6, -9, -60);
-export const PLANET_RADIUS = 26;
+export const PLANET_POSITION = new Vector3(-11, -33, -60);
+export const PLANET_RADIUS = 32;
 
 /**
  * Direction the sunlight travels *from* (unit vector pointing at the sun).

@@ -40,9 +40,11 @@
   } from './swarm/scenario';
   import { toP, toR } from '$lib/components/maneuver/formation';
   import { selection } from '../select/selection.svelte';
+  import { cabin, dataColor } from '$lib/theme/tokens';
+  import { BURN, createFleet } from './swarm/craft';
 
-  const AMBER = new Color('#e2a65a');
-  const BLUE = new Color('#9cc3e6');
+  const AMBER = new Color(cabin.sodium);
+  const BLUE = new Color(dataColor['gas-giant']);
 
   // Round timeline (seconds from the round's start). The fleet holds station
   // until the swarm is well inside the view, then the tag comes on and the
@@ -55,9 +57,6 @@
   const TRAIL_SPAN = 2.2; // seconds of path behind each agent
   const TAG_BEFORE = 1.8; // the comms tag comes on this long before the burn
   const TAG_AFTER = 1.1; // ...and goes off this long after it
-  const BURN = 0.55; // seconds each engine flare lasts
-  const PLUME = [0, 0.35, 0.7, 1]; // flare samples along the plume
-
   let seed = Math.floor(Math.random() * 1e9);
   const orbits = makeTargets(rng(seed++));
   const targets = orbits.map(alongside);
@@ -102,7 +101,7 @@
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(size * scale / -mv.z, 3.5, 40.0);
+        gl_PointSize = clamp(size * scale / -mv.z, 9.0, 40.0);
         vTint = tint;
       }`,
     fragmentShader: /* glsl */ `
@@ -132,14 +131,12 @@
   }
 
   const targetPoints = pointCloud(COUNT);
-  const agentPoints = pointCloud(COUNT);
-  // Engine flares: a short tapered plume of points opposite each impulse.
-  const flarePoints = pointCloud(COUNT * PLUME.length);
+  const fleet = createFleet();
   {
     const size = targetPoints.geometry.getAttribute('size') as BufferAttribute;
     const tint = targetPoints.geometry.getAttribute('tint') as BufferAttribute;
     for (let j = 0; j < COUNT; j++) {
-      size.setX(j, 0.06);
+      size.setX(j, 0.13);
       const b = 0.7 + 0.3 * Math.random();
       tint.setXYZ(j, BLUE.r * b, BLUE.g * b, BLUE.b * b);
     }
@@ -163,7 +160,6 @@
   }
   const links = lines(COUNT);
   const trails = lines(COUNT * (TRAIL - 1));
-  const plumes = lines(COUNT);
 
   // --- Animation ------------------------------------------------------------
   const { renderer, size, camera } = useThrelte();
@@ -174,7 +170,8 @@
   /** Is the swarm's centre well inside the view (not at the porthole's edge)? */
   function inView() {
     root.getWorldPosition(here).project(camera.current);
-    return here.z < 1 && Math.abs(here.x) < 0.42 && Math.abs(here.y) < 0.5;
+    // Allow the starting cluster to clear the manifest on the left.
+    return here.z < 1 && here.x > -0.25 && here.x < 0.42 && Math.abs(here.y) < 0.5;
   }
 
   const smooth = (e0: number, e1: number, x: number) => {
@@ -275,24 +272,14 @@
 
     // Agents: fade in, coast, arrive, hold, fade out.
     const visible = smooth(p.t0, p.t0 + 1.2, time) * (1 - smooth(roundEnd - FADE, roundEnd, time));
-    const aPos = agentPoints.geometry.getAttribute('position') as BufferAttribute;
-    const aTint = agentPoints.geometry.getAttribute('tint') as BufferAttribute;
-    const aSize = agentPoints.geometry.getAttribute('size') as BufferAttribute;
     const lPos = links.geometry.getAttribute('position') as BufferAttribute;
     const lCol = links.geometry.getAttribute('color') as BufferAttribute;
     const trPos = trails.geometry.getAttribute('position') as BufferAttribute;
     const trCol = trails.geometry.getAttribute('color') as BufferAttribute;
-    const fPos = flarePoints.geometry.getAttribute('position') as BufferAttribute;
-    const fTint = flarePoints.geometry.getAttribute('tint') as BufferAttribute;
-    const fSize = flarePoints.geometry.getAttribute('size') as BufferAttribute;
-    const pPos = plumes.geometry.getAttribute('position') as BufferAttribute;
-    const pCol = plumes.geometry.getAttribute('color') as BufferAttribute;
     const since = time - p.tAssign;
 
     p.agents.forEach((a, i) => {
-      put(aPos.array as Float32Array, i, agentAt(p, roundTargets, i, time));
-      aSize.setX(i, 0.055 * a.size);
-
+      const position = agentAt(p, roundTargets, i, time);
       // Two-impulse transfer: one burn at departure, one at arrival, each
       // flaring opposite its Δv. Sharp ignition, quick cutoff.
       const x = transferOf(p, i);
@@ -302,40 +289,15 @@
       const burn =
         b < 0 || b > BURN ? 0 : Math.min(1, b / 0.06) * (1 - smooth(BURN * 0.45, BURN, b));
       const mag = norm(dv) || 1;
-      const len = (0.12 + 0.22 * Math.min(1, mag / dvMax)) * (0.8 + 0.2 * a.size);
-      put(tmp, 0, [-dv[0] / mag, -dv[1] / mag, -dv[2] / mag]);
-      const px = aPos.getX(i);
-      const py = aPos.getY(i);
-      const pz = aPos.getZ(i);
-      const f = burn * visible;
-      PLUME.forEach((u, k) => {
-        const q = i * PLUME.length + k;
-        const d = len * u * (0.85 + 0.15 * Math.sin(time * 60 + i));
-        fPos.setXYZ(q, px + tmp[0] * d, py + tmp[1] * d, pz + tmp[2] * d);
-        fSize.setX(q, 0.05 * a.size * (1 - u * 0.75) * (0.6 + 0.4 * burn));
-        const w = f * (1 - u) ** 1.2;
-        // White-hot at the nozzle, amber down the plume.
-        fTint.setXYZ(q, w * (1 - u * 0.1), w * (0.92 - u * 0.3), w * (0.8 - u * 0.5));
-      });
-      pPos.setXYZ(i * 2, px, py, pz);
-      pPos.setXYZ(
-        i * 2 + 1,
-        px + tmp[0] * len * 1.25,
-        py + tmp[1] * len * 1.25,
-        pz + tmp[2] * len * 1.25
-      );
-      pCol.setXYZ(i * 2, f * 0.9, f * 0.75, f * 0.5);
-      pCol.setXYZ(i * 2 + 1, 0, 0, 0);
-
-      const glow = visible * (0.75 + 0.25 * a.size * 0.5) * (1 + burn * 0.8);
-      aTint.setXYZ(i, AMBER.r * glow, AMBER.g * glow, AMBER.b * glow);
+      const len = (0.12 + 0.22 * Math.min(1, mag / (dvMax || 1))) * (0.8 + 0.2 * a.size);
+      fleet.place(i, position, p, roundTargets, time, burn, len);
 
       // Assignment flash: quick rise, slow decay, slightly staggered.
       const delay = (i / COUNT) * 0.35;
       const s = since - delay;
       const flash = s < 0 ? 0 : Math.min(1, s / 0.12) * Math.exp(-s / 0.7) * 0.55;
       const k = i * 2;
-      lPos.setXYZ(k, aPos.getX(i), aPos.getY(i), aPos.getZ(i));
+      lPos.setXYZ(k, position[1], position[0], position[2]);
       lPos.setXYZ(k + 1, tPos.getX(p.match[i]), tPos.getY(p.match[i]), tPos.getZ(p.match[i]));
       lCol.setXYZ(k, AMBER.r * flash, AMBER.g * flash, AMBER.b * flash);
       lCol.setXYZ(k + 1, BLUE.r * flash, BLUE.g * flash, BLUE.b * flash);
@@ -355,43 +317,28 @@
         }
       }
     });
-    for (const attr of [
-      aPos,
-      aTint,
-      aSize,
-      lPos,
-      lCol,
-      trPos,
-      trCol,
-      fPos,
-      fTint,
-      fSize,
-      pPos,
-      pCol
-    ])
-      attr.needsUpdate = true;
+    fleet.update(visible);
+    for (const attr of [lPos, lCol, trPos, trCol]) attr.needsUpdate = true;
   });
 
   onDestroy(() => {
-    for (const o of [targetPoints, agentPoints, flarePoints, links, trails, plumes])
-      o.geometry.dispose();
+    fleet.dispose();
+    for (const o of [targetPoints, links, trails]) o.geometry.dispose();
     pointMaterial.dispose();
-    for (const o of [links, trails, plumes]) o.material.dispose();
+    for (const o of [links, trails]) o.material.dispose();
   });
 </script>
 
 <T is={root}>
   <T is={trails} />
   <T is={links} />
-  <T is={plumes} />
   <T is={targetPoints} />
-  <T is={agentPoints} />
-  <T is={flarePoints} />
+  <T is={fleet.group} />
 </T>
 
 {#if tagOn}
   <!-- Comms tag: an incoming-message flicker above the swarm. -->
-  <HTML position={[0, 1.35, 0]} center pointerEvents="none">
+  <HTML position={[0, 1.52, 0]} center pointerEvents="none">
     <p class="label comms" aria-hidden="true">
       <span class="dot"></span>Performing maneuver
     </p>

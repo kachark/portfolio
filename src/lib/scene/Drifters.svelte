@@ -11,14 +11,21 @@
   import { DRIFT_FAR, DRIFT_NEAR, fovForAspect } from './layout';
   import { objects } from './objects/registry';
   import { selection } from './select/selection.svelte';
+  import { SwarmOrbit, swarmPath } from './objects/swarm/orbit';
+  import type { PlanetKind } from './planet/params';
+  import { dataColor } from '$lib/theme/tokens';
 
-  let { entries, onselect }: { entries: Entry[]; onselect: (slug: string) => void } = $props();
+  let {
+    entries,
+    onselect,
+    kind
+  }: { kind: PlanetKind; entries: Entry[]; onselect: (slug: string) => void } = $props();
 
   const MAX_ACTIVE = 3;
   const FIRST_DELAY = 1.2;
   const GAP = [5, 11]; // seconds between spawns
 
-  const { size } = useThrelte();
+  const { size, camera } = useThrelte();
 
   type Active = { id: number; entry: Entry; path: Path };
   let active = $state<Active[]>([]);
@@ -106,6 +113,7 @@
    * stands on the right), and on out the far side once released.
    */
   function hailPath(entry: Entry): Path {
+    if (entry.object === 'swarm') return { ...swarmPath(), stop: orbitStation() };
     const spec = specOf(entry);
     const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
     const route = new CurvePath<Vector3>();
@@ -133,6 +141,27 @@
     };
   }
 
+  /**
+   * The swarm keeps to its orbit when selected or hailed: it runs along it to
+   * the point that projects nearest the window's clear upper left (between
+   * the manifest and the reading panel) and holds there.
+   */
+  const STATION_NDC = { x: -0.28, y: 0.22 };
+  const ORBIT_SAMPLES = 64;
+  function orbitStation(): number {
+    const orbit = new SwarmOrbit();
+    const p = new Vector3();
+    let best = 0.5;
+    let bestErr = Infinity;
+    for (let k = 1; k < ORBIT_SAMPLES; k++) {
+      const t = k / ORBIT_SAMPLES;
+      orbit.getPointAt(t, p).project(camera.current);
+      const err = p.z < 1 ? Math.hypot(p.x - STATION_NDC.x, p.y - STATION_NDC.y) : Infinity;
+      if (err < bestErr) [best, bestErr] = [t, err];
+    }
+    return best;
+  }
+
   function hail(entry: Entry) {
     active = active.filter((a) => a.entry.slug !== entry.slug);
     queue = queue.filter((e) => e.slug !== entry.slug);
@@ -152,7 +181,11 @@
 
   const specOf = (entry: Entry) => objects[entry.object as ObjectId];
   const makePath = (entry: Entry) =>
-    specOf(entry).motion === 'flight' ? flightPath() : driftPath(specOf(entry).depth);
+    entry.object === 'swarm'
+      ? { ...swarmPath(), stop: orbitStation() }
+      : specOf(entry).motion === 'flight'
+        ? flightPath()
+        : driftPath(specOf(entry).depth);
 
   useTask((delta) => {
     timer -= delta;
@@ -167,6 +200,7 @@
 
 {#each active as a (a.id)}
   <Drifter
+    orbitColor={dataColor[kind]}
     entry={a.entry}
     path={a.path}
     ondone={() => remove(a.id)}

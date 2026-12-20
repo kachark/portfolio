@@ -4,7 +4,7 @@
   // They blink twice on lock, then hold (instant under reduced motion).
   import { useTask, useThrelte } from '@threlte/core';
   import { HTML } from '@threlte/extras';
-  import { Box3, Matrix4, Mesh, Vector3, type Object3D } from 'three';
+  import { Box3, InstancedMesh, Matrix4, Mesh, Vector3, type Object3D } from 'three';
   import { cabin } from '$lib/theme/tokens';
   import { selection } from './selection.svelte';
 
@@ -26,25 +26,38 @@
   const PAD = 8; // px between the model and the brackets
   const MIN = 34; // px, smallest box
 
-  // Model bounds in the root's frame, measured once at lock.
-  const local = $derived.by(() => {
-    const local = new Box3();
+  // Model bounds in the root's frame. Rigid models are measured once at lock;
+  // instanced fleets (the swarm's craft) move inside the root, so they are
+  // re-measured every frame (InstancedMesh bounds cover all instances).
+  const local = new Box3();
+  const toRoot = new Matrix4();
+  const part = new Matrix4();
+  const bounds = new Box3();
+  /** Measure the model; true if it holds instanced parts (bounds that move). */
+  function measure(): boolean {
+    let instanced = false;
+    local.makeEmpty();
     root.updateWorldMatrix(true, true);
-    const toRoot = new Matrix4().copy(root.matrixWorld).invert();
-    const m = new Matrix4();
-    const b = new Box3();
+    toRoot.copy(root.matrixWorld).invert();
     body.traverse((o) => {
-      if (!(o instanceof Mesh) || !o.visible || !o.geometry) return;
-      o.geometry.computeBoundingBox();
-      if (!o.geometry.boundingBox) return;
-      local.union(
-        b.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(toRoot, o.matrixWorld))
-      );
+      if (!(o instanceof Mesh) || !o.visible) return;
+      let box: Box3 | null;
+      if (o instanceof InstancedMesh) {
+        instanced = true;
+        o.computeBoundingBox();
+        box = o.boundingBox;
+      } else {
+        o.geometry.computeBoundingBox();
+        box = o.geometry.boundingBox;
+      }
+      if (!box || box.isEmpty()) return;
+      local.union(bounds.copy(box).applyMatrix4(part.multiplyMatrices(toRoot, o.matrixWorld)));
     });
     if (local.isEmpty())
       local.setFromCenterAndSize(new Vector3(), new Vector3().setScalar(radius * 1.4));
-    return local;
-  });
+    return instanced;
+  }
+  const fleet = measure();
 
   const corner = new Vector3();
   const centre = new Vector3();
@@ -53,6 +66,7 @@
   $effect(() => () => (selection.range = null));
 
   useTask(() => {
+    if (fleet) measure();
     const cam = camera.current;
     const { width, height } = size.current;
     root.getWorldPosition(centre);

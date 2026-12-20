@@ -13,8 +13,9 @@
     /** Uniform scale, e.g. to keep a distant flyer legible. Default 1. */
     scale?: number;
     /**
-     * A hailed object (called up from the manifest): the fraction of the route
-     * where it comes to a stop in view and waits while selected.
+     * Station: the fraction of the route where a selected object that has not
+     * yet passed it comes to a stop in clear view and waits (a hailed object,
+     * or the swarm on its orbit). Past it, a selected object pauses in place.
      */
     stop?: number;
   }
@@ -33,14 +34,19 @@
   import { objects } from './objects/registry';
   import LockBox from './select/LockBox.svelte';
   import { designation, selection } from './select/selection.svelte';
+  import { SwarmOrbit } from './objects/swarm/orbit';
+  import OrbitLine from './objects/swarm/OrbitLine.svelte';
 
   let {
+    orbitColor,
     entry,
     path,
     ondone,
     onselect,
     onhail
   }: {
+    /** Colour of the swarm's orbit line (the planet's data colour). */
+    orbitColor: string;
     entry: Entry;
     path: Path;
     ondone: () => void;
@@ -56,12 +62,17 @@
   let progress = 0;
   let pointed = $state(false);
   const selected = $derived(selection.slug === entry.slug);
-  // A hailed object locks once it has come to its stop.
-  let arrived = $state(false);
-  const locked = $derived(selected && (path.stop === undefined || arrived));
+  // The lock holds once the object is in view: at once if it already was when
+  // selected, otherwise when it reaches its station.
+  let acquired = $state(false);
+  const locked = $derived(selected && acquired);
   // Hovered here, or its row in the hologram manifest.
   const hovered = $derived(!selected && (pointed || ship.hovered === entry.slug));
   let wasSelected = false;
+  /** |NDC| beyond which an object counts as out of view. */
+  const VIEW_EDGE = 0.9;
+  /** How quickly (1/s) a selected object closes on its station. */
+  const STATION_RATE = 1.4;
   const ndc = new V3();
   let speed = 1;
   // Hit target grows with distance so far-off flyers stay clickable.
@@ -75,19 +86,22 @@
   $effect(() => void group.scale.setScalar(path.scale ?? 1));
 
   useTask((delta) => {
-    if (selected && !wasSelected && path.stop === undefined) {
+    if (selected !== wasSelected) {
       ndc.copy(group.position).project(camera.current);
-      if (ndc.z > 1 || Math.abs(ndc.x) > 0.9 || Math.abs(ndc.y) > 0.9) onhail?.();
+      const inView = ndc.z < 1 && Math.abs(ndc.x) < VIEW_EDGE && Math.abs(ndc.y) < VIEW_EDGE;
+      acquired = selected && inView;
+      // Out of view with nowhere to stop in view: ask to be flown in.
+      if (selected && !inView && path.stop === undefined) onhail?.();
+      wasSelected = selected;
     }
-    wasSelected = selected;
 
     const stopping = selected && path.stop !== undefined && progress < path.stop;
     if (stopping) {
-      // Hailed: fly in quickly and ease to a stop at the station point.
+      // Come about quickly and ease to a stop at the station point.
       const left = path.stop! - progress;
-      progress += Math.min(left, left * (1 - Math.exp(-delta * 1.4)) + delta * 0.002);
+      progress += Math.min(left, left * (1 - Math.exp(-delta * STATION_RATE)) + delta * 0.002);
       speed = 0;
-      if (path.stop! - progress < 0.002) arrived = true;
+      if (path.stop! - progress < 0.002) acquired = true;
     } else {
       speed += ((selected ? 0 : hovered ? 0.15 : 1) - speed) * Math.min(1, delta * 3);
       progress = Math.min(1, progress + (delta * speed) / path.duration);
@@ -119,6 +133,9 @@
   });
 </script>
 
+{#if path.curve instanceof SwarmOrbit}
+  <OrbitLine position={group.position} color={orbitColor} />
+{/if}
 <T is={group}>
   <T is={body}><spec.component /></T>
   <!-- Generous invisible hit target: moving things are hard to click. -->

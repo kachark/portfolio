@@ -52,6 +52,6 @@
 <Lights atmosphere={planet.atmosphere} />
 <Starfield />
 <Planet params={planet} />
-<Drifters {entries} {onselect} />
+<Drifters kind={planet.kind} {entries} {onselect} />
 
 <Cabin {entries} atmosphere={planet.atmosphere} kind={planet.kind} {selected} {panel} {onselect} />

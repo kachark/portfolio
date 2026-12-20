@@ -61,7 +61,7 @@ export interface TargetOptions {
 
 /** The target formation: concentric natural orbits, spread in phase. */
 export function makeTargets(r: Rng, count = COUNT, opts: TargetOptions = {}): Orbit[] {
-  const rings = opts.rings ?? [0.36, 0.62];
+  const rings = opts.rings ?? [0.44, 0.78];
   const zSpread = opts.zSpread ?? 0.5;
   const perRing = Math.ceil(count / rings.length);
   return Array.from({ length: count }, (_, k) => {
@@ -124,6 +124,16 @@ export function makeAgents(
       });
     }
   });
+  // Leave room for the deployed wings. One central craft plus a loose
+  // perimeter, retaining the sampled depth and the sandbox's custom spread.
+  if (!opts.spread && agents.length === 7) {
+    agents.forEach(({ start }, i) => {
+      const phase = angle + (i * Math.PI) / 3;
+      const radius = i === 0 ? 0 : 0.57;
+      start.r[0] = centre[0] + radius * Math.sin(phase) + (r() - 0.5) * 0.06;
+      start.r[1] = centre[1] + radius * Math.cos(phase) + (r() - 0.5) * 0.06;
+    });
+  }
   return agents;
 }
 

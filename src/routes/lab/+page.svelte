@@ -1,5 +1,5 @@
 <script lang="ts">
-  // /lab?object=satellite | /lab?planet=1234 | /lab?item=figurine|polaroid|arm
+  // /lab?object=satellite | /lab?planet=1234 | /lab?item=bobblehead|figurine|polaroid|arm
   // Inspect one object (orbit controls, real scene lights) or the planet.
   import { Canvas, T } from '@threlte/core';
   import { OrbitControls, Stars } from '@threlte/extras';
@@ -12,9 +12,10 @@
   import Planet from '$lib/scene/planet/Planet.svelte';
   import { planetFromSeed } from '$lib/scene/planet/params';
   import Arm from '$lib/scene/cabin/Arm.svelte';
+  import Bobblehead from '$lib/scene/cabin/Bobblehead.svelte';
   import Figurine from '$lib/scene/cabin/Figurine.svelte';
   import Polaroid from '$lib/scene/cabin/Polaroid.svelte';
-  import { ARM_BASE } from '$lib/scene/cabin/layout';
+  import { ARM_BASE, FIGURINE_HEIGHT } from '$lib/scene/cabin/layout';
 
   const objectId = $derived(page.url.searchParams.get('object') as ObjectId | null);
   const planetSeed = $derived(Number(page.url.searchParams.get('planet')) || 0);
@@ -27,7 +28,7 @@
 <div class="lab">
   <nav class="label">
     {#each Object.keys(objects) as id (id)}<a href="{resolve('/lab')}?object={id}">{id}</a>{/each}
-    {#each ['figurine', 'polaroid', 'arm'] as id (id)}<a href="{resolve('/lab')}?item={id}">
+    {#each ['bobblehead', 'figurine', 'polaroid', 'arm'] as id (id)}<a href="{resolve('/lab')}?item={id}">
         {id}
       </a>{/each}
     {#if item === 'arm'}<button onclick={() => (armOpen = !armOpen)}>toggle arm</button>{/if}
@@ -42,6 +43,11 @@
     <Stars radius={400} depth={200} count={2000} factor={6} saturation={0} fade />
     {#if planetSeed}<Planet params={planet} />{/if}
     {#if spec}<spec.component />{/if}
+    {#if item === 'bobblehead'}
+      <T.Group scale={2.46 / FIGURINE_HEIGHT} position.y={-1.39}>
+        <Bobblehead standalone />
+      </T.Group>
+    {/if}
     {#if item === 'figurine'}<Figurine />{/if}
     {#if item === 'polaroid'}<Polaroid label="Boston" />{/if}
     {#if item === 'arm'}

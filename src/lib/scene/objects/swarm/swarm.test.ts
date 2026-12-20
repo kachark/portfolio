@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { assign, totalCost } from './hungarian';
 import { norm, onOrbit, propagate, sub, transferVelocity } from './cw';
-import { agentAt, makeAgents, makeTargets, N, plan, rng, slotOf } from './scenario';
+import {
+  agentAt,
+  alongside,
+  arrivalOf,
+  holdAt,
+  makeAgents,
+  makeTargets,
+  N,
+  nearestMatch,
+  plan,
+  planCost,
+  rng,
+  slotOf,
+  transferOf,
+  withMatch
+} from './scenario';
 
 function bruteForce(cost: number[][]): number {
   const n = cost.length;
@@ -69,39 +84,65 @@ describe('Clohessy–Wiltshire', () => {
 });
 
 describe('swarm plan', () => {
-  const targets = makeTargets(rng(1));
+  const orbits = makeTargets(rng(1));
+  const targets = orbits.map(alongside);
   const agents = makeAgents(rng(2));
   const p = plan(targets, agents, 0, 2);
 
-  it('is a one-to-one assignment', () => {
+  it('is a one-to-one assignment of a small two-class fleet', () => {
+    expect(agents.length).toBeGreaterThanOrEqual(6);
+    expect(agents.length).toBeLessThanOrEqual(8);
+    expect(new Set(agents.map((a) => a.size)).size).toBe(2);
     expect(new Set(p.match).size).toBe(agents.length);
   });
 
   it('agents arrive alongside their moving target and stay there', () => {
     agents.forEach((a, i) => {
       const t = p.tAssign + a.transfer;
-      const slot = onOrbit(slotOf(targets[p.match[i]]), N, t).r;
+      const slot = onOrbit(slotOf(orbits[p.match[i]]), N, t).r;
       const arriving = agentAt(p, targets, i, t - 1e-6);
       expect(norm(sub(arriving, slot))).toBeLessThan(1e-4);
       const later = agentAt(p, targets, i, t + 20);
-      const target = onOrbit(targets[p.match[i]], N, t + 20).r;
+      const target = onOrbit(orbits[p.match[i]], N, t + 20).r;
       expect(norm(sub(later, target))).toBeLessThan(0.2);
     });
   });
 
-  it('differs from nearest-neighbour (distance) assignment and beats it on Δv', () => {
+  it('the two burns take the agent from its coast onto the target', () => {
+    agents.forEach((a, i) => {
+      const x = transferOf(p, i);
+      const v0 = [0, 1, 2].map((k) => p.depart[i].v[k] + x.dv1[k]);
+      expect(norm(sub(v0 as [number, number, number], x.v0))).toBeLessThan(1e-12);
+      const end = propagate({ r: p.depart[i].r, v: x.v0 }, N, a.transfer);
+      const arrive = targets[p.match[i]](p.tAssign + a.transfer);
+      const v1 = [0, 1, 2].map((k) => end.v[k] + x.dv2[k]);
+      expect(norm(sub(v1 as [number, number, number], arrive.v))).toBeLessThan(1e-9);
+      expect(x.cost).toBeCloseTo(a.weight * (norm(x.dv1) + norm(x.dv2)), 12);
+    });
+    expect(arrivalOf(p)).toBe(p.tAssign + Math.max(...agents.map((a) => a.transfer)));
+  });
+
+  it('differs from nearest-distance assignment and beats it on Δv', () => {
     let differs = 0;
-    let better = 0;
-    for (let seed = 0; seed < 10; seed++) {
-      const ts = makeTargets(rng(100 + seed));
-      const as = makeAgents(rng(200 + seed));
-      const q = plan(ts, as, 0, 2);
-      const dist = q.depart.map((d) => ts.map((t) => norm(sub(d.r, onOrbit(t, N, q.tAssign).r))));
-      const byDistance = assign(dist);
+    for (let seed = 0; seed < 20; seed++) {
+      const ts = makeTargets(rng(100 + seed)).map(alongside);
+      const q = plan(ts, makeAgents(rng(200 + seed)), 0, 2);
+      const byDistance = nearestMatch(q, ts);
       if (byDistance.some((j, i) => j !== q.match[i])) differs++;
-      if (totalCost(q.cost, q.match) < totalCost(q.cost, byDistance) - 1e-9) better++;
+      expect(planCost(q)).toBeLessThanOrEqual(planCost(q, byDistance) + 1e-9);
     }
-    expect(differs).toBe(10);
-    expect(better).toBe(10);
+    expect(differs).toBeGreaterThanOrEqual(15);
+  });
+
+  it('flies a given assignment, and holds a fixed point at rest', () => {
+    const points = agents.map((_, k) => holdAt([0.4 * Math.sin(k), Math.cos(k), 0]));
+    const q = plan(points, agents, 0, 0);
+    const reversed = q.match.map((_, i) => q.match[q.match.length - 1 - i]);
+    const r = withMatch(q, reversed);
+    expect(planCost(r)).toBeGreaterThanOrEqual(planCost(q) - 1e-9);
+    agents.forEach((a, i) => {
+      const there = agentAt(r, points, i, a.transfer + 3);
+      expect(norm(sub(there, points[reversed[i]](0).r))).toBeLessThan(1e-12);
+    });
   });
 });

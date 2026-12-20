@@ -54,13 +54,13 @@ export const PANEL_SIZE: [number, number] = [1.05, 0.7];
 export const SCREEN_PX: [number, number] = [735, 490];
 export const SCREEN_SCALE = PANEL_SIZE[0] / (SCREEN_PX[0] * 0.025);
 export const PANEL_OPEN = {
-  position: new Vector3(0.95, 0.02, -1.6),
-  rotation: new Euler(0, -0.32, 0)
+  position: new Vector3(0.5, 0.02, -1.6),
+  rotation: new Euler(0, -0.11, 0)
 };
 
 /** Camera poses: looking out, and turned toward the open panel. */
 export const CAMERA_IDLE = { position: new Vector3(0, 0, 0), target: new Vector3(0, 0.05, -3) };
 export const CAMERA_PANEL = {
-  position: new Vector3(0.25, 0, -0.1),
-  target: new Vector3(0.75, -0.02, -1.6)
+  position: new Vector3(0.35, 0.02, -0.24),
+  target: PANEL_OPEN.position.clone()
 };

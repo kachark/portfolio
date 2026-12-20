@@ -106,23 +106,20 @@ export const PRESETS: { id: string; label: string; stroke: () => P2[] }[] = [
     ]
   },
   {
-    // The letter K: a stem, then the two arms from its middle.
-    id: 'k',
-    label: 'K',
-    stroke: () => [
-      [CX - 0.55, 1.4],
-      [CX - 0.55, -1.4],
-      [CX - 0.55, 0],
-      [CX + 0.65, 1.4],
-      [CX - 0.55, 0],
-      [CX + 0.65, -1.4]
-    ]
+    // One period of a sine wave, standing on end.
+    id: 'wave',
+    label: 'Wave',
+    stroke: () =>
+      Array.from({ length: 49 }, (_, k) => {
+        const t = k / 48;
+        return [CX + 0.55 * Math.sin(t * Math.PI * 2), 1.4 - 2.8 * t] as P2;
+      })
   }
 ];
 
 /**
  * n distinct formation points from a stroke. A stroke that retraces itself
- * (the K's arms start from the stem) would stack points, so near-duplicates
+ * would stack points, so near-duplicates
  * are dropped and the stroke resampled more finely until n remain.
  */
 export function formationFrom(stroke: P2[], n = AGENTS): P2[] {

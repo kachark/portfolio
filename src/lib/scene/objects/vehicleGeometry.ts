@@ -455,7 +455,7 @@ export function createRamTextures(seed = 31): RamTextures {
   const [cRough, ctxRough] = make();
 
   // Dark stealth slate-charcoal
-  ctxMap.fillStyle = '#3c4350';
+  ctxMap.fillStyle = '#4a5261';
   ctxMap.fillRect(0, 0, size, size);
   ctxBump.fillStyle = '#808080';
   ctxBump.fillRect(0, 0, size, size);
@@ -469,9 +469,9 @@ export function createRamTextures(seed = 31): RamTextures {
     const offset = row % 2 === 0 ? 0 : tileW * 0.5;
     for (let x = -tileW; x < size + tileW; x += tileW) {
       const shift = Math.round((rng() - 0.5) * 18);
-      const r = 56 + shift;
-      const g = 62 + shift;
-      const b = 74 + shift;
+      const r = 74 + shift;
+      const g = 81 + shift;
+      const b = 95 + shift;
       ctxMap.fillStyle = `rgb(${r},${g},${b})`;
       ctxMap.fillRect(x + offset + 1.5, row * tileH + 1.5, tileW - 3, tileH - 3);
 

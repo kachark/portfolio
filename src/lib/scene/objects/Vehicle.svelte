@@ -98,7 +98,7 @@
     bumpScale={0.008}
     roughnessMap={ramTex.roughnessMap}
     roughness={0.82}
-    metalness={0.44}
+    metalness={0.18}
     clearcoat={0.34}
     clearcoatRoughness={0.28}
   />

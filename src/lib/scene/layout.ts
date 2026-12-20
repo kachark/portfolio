@@ -8,6 +8,21 @@
 import { Vector3 } from 'three';
 
 export const CAMERA_FOV = 50;
+/**
+ * The cabin is framed for this aspect ratio. Narrower windows widen the
+ * vertical FOV so the same horizontal span stays in view (rather than
+ * cropping the manifest, polaroids and arm), up to CAMERA_FOV_MAX.
+ */
+export const CAMERA_DESIGN_ASPECT = 16 / 10;
+export const CAMERA_FOV_MAX = 78;
+
+/** Vertical FOV (degrees) for a viewport aspect ratio (width / height). */
+export function fovForAspect(aspect: number): number {
+  const rad = Math.PI / 180;
+  const halfW = Math.tan((CAMERA_FOV / 2) * rad) * CAMERA_DESIGN_ASPECT;
+  const fov = (2 * Math.atan(halfW / aspect)) / rad;
+  return Math.min(CAMERA_FOV_MAX, Math.max(CAMERA_FOV, fov));
+}
 
 /** The planet: large and far, partly filling the lower part of the porthole. */
 export const PLANET_POSITION = new Vector3(-11, -33, -60);

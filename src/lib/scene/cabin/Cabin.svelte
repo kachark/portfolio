@@ -29,11 +29,13 @@
   // Personal objects on the desk and glass open their entries too.
   const places = ['Switzerland', 'London', 'New York', 'Boston'];
   let hoveredPolaroid = $state<number | null>(null);
-  const hover = (slug: string | null, polaroidIdx: number | null = null) => () => {
-    ship.hovered = slug;
-    hoveredPolaroid = polaroidIdx;
-    document.body.style.cursor = slug ? 'pointer' : '';
-  };
+  const hover =
+    (slug: string | null, polaroidIdx: number | null = null) =>
+    () => {
+      ship.hovered = slug;
+      hoveredPolaroid = polaroidIdx;
+      document.body.style.cursor = slug ? 'pointer' : '';
+    };
 </script>
 
 <Hull {atmosphere} />

@@ -1,14 +1,16 @@
 <script lang="ts">
   // The viewer's head: rests looking out, turns toward the arm's panel when an
   // entry is open, and drifts a little with the pointer for depth.
-  import { T, useTask } from '@threlte/core';
+  import { T, useTask, useThrelte } from '@threlte/core';
   import { PerspectiveCamera, Vector3 } from 'three';
-  import { CAMERA_FOV } from '../layout';
+  import { CAMERA_FOV, fovForAspect } from '../layout';
   import { CAMERA_IDLE, CAMERA_PANEL } from './layout';
 
   let { focused }: { focused: boolean } = $props();
 
   const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.05, 2000);
+  const { size } = useThrelte();
+
   const target = CAMERA_IDLE.target.clone();
   const pointer = { x: 0, y: 0 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,6 +23,13 @@
   }
 
   useTask((dt) => {
+    // Keep the cabin's horizontal span in view on narrow windows.
+    const { width, height } = size.current;
+    const fov = fovForAspect(width / Math.max(1, height));
+    if (Math.abs(fov - camera.fov) > 0.01) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     const pose = focused ? CAMERA_PANEL : CAMERA_IDLE;
     const ease = reduced ? 1 : 1 - Math.exp(-dt * 3.2);
     const sway = reduced || focused ? 0 : 1;

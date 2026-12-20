@@ -5,7 +5,7 @@
   import { CubicBezierCurve3, LineCurve3, Vector3 } from 'three';
   import type { Entry, ObjectId } from '$lib/content/types';
   import Drifter, { type Path } from './Drifter.svelte';
-  import { CAMERA_FOV, DRIFT_FAR, DRIFT_NEAR } from './layout';
+  import { DRIFT_FAR, DRIFT_NEAR, fovForAspect } from './layout';
   import { objects } from './objects/registry';
 
   let { entries, onselect }: { entries: Entry[]; onselect: (slug: string) => void } = $props();
@@ -32,8 +32,8 @@
     return i < 0 ? undefined : queue.splice(i, 1)[0];
   }
 
-  const halfHeightAt = (z: number) => Math.tan(((CAMERA_FOV / 2) * Math.PI) / 180) * -z;
   const aspect = () => size.current.width / Math.max(1, size.current.height);
+  const halfHeightAt = (z: number) => Math.tan(((fovForAspect(aspect()) / 2) * Math.PI) / 180) * -z;
   const spinRates = () =>
     new Vector3(between(-0.25, 0.25), between(-0.25, 0.25), between(-0.25, 0.25));
 

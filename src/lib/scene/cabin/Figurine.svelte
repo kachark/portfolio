@@ -100,7 +100,8 @@
   const DOT_FRETS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
   const dots: { x: number; y: number; r: number }[] = [];
   for (const n of DOT_FRETS) {
-    const yHigh = n === 1 ? GUITAR_NUT_Y : GUITAR_NUT_Y - GUITAR_SCALE * (1 - Math.pow(2, -(n - 1) / 12));
+    const yHigh =
+      n === 1 ? GUITAR_NUT_Y : GUITAR_NUT_Y - GUITAR_SCALE * (1 - Math.pow(2, -(n - 1) / 12));
     const yLow = GUITAR_NUT_Y - GUITAR_SCALE * (1 - Math.pow(2, -n / 12));
     const yMid = (yHigh + yLow) * 0.5;
     const r = n >= 19 ? 0.0011 : 0.00135;
@@ -114,7 +115,14 @@
 
   // Humbucker pickups (neck + bridge) matching reference layout
   const PICKUPS = [
-    { name: 'bridge', y: 0.082, ringZ: 0.0192, coverZ: 0.0188, poleOffset: -0.0029, ringDepth: 0.0046 },
+    {
+      name: 'bridge',
+      y: 0.082,
+      ringZ: 0.0192,
+      coverZ: 0.0188,
+      poleOffset: -0.0029,
+      ringDepth: 0.0046
+    },
     { name: 'neck', y: 0.118, ringZ: 0.0186, coverZ: 0.0182, poleOffset: 0.0029, ringDepth: 0.0041 }
   ];
   const POLE_XS = [-0.0095, -0.0057, -0.0019, 0.0019, 0.0057, 0.0095];
@@ -123,7 +131,7 @@
   const KNOBS: [number, number, number][] = [
     [0.031, 0.068, 0.0191], // volume near bridge pickup
     [0.019, 0.033, 0.0185], // lower center knob
-    [0.041, 0.044, 0.0181]  // lower outer treble knob
+    [0.041, 0.044, 0.0181] // lower outer treble knob
   ];
 
   // 3+3 symmetric headstock tuners (positions in headstock-local space, nut at y=0)
@@ -272,7 +280,12 @@
 
     <!-- Dark rosewood/ebony fretboard -->
     <T.Mesh geometry={fretboardGeo}>
-      <T.MeshStandardMaterial color="#ffffff" map={boardTex.map} roughness={0.58} metalness={0.04} />
+      <T.MeshStandardMaterial
+        color="#ffffff"
+        map={boardTex.map}
+        roughness={0.58}
+        metalness={0.04}
+      />
     </T.Mesh>
 
     <!-- 24 nickel-silver frets -->
@@ -356,7 +369,11 @@
     {#each PICKUPS as p (p.name)}
       <T.Group position={[0, p.y, 0]}>
         <!-- Cream bezel ring -->
-        <T.Mesh geometry={pickupRingGeo} position={[0, 0, p.ringZ]} scale={[1, 1, p.ringDepth / 0.0044]}>
+        <T.Mesh
+          geometry={pickupRingGeo}
+          position={[0, 0, p.ringZ]}
+          scale={[1, 1, p.ringDepth / 0.0044]}
+        >
           <T.MeshStandardMaterial color="#eadfc2" roughness={0.38} metalness={0.02} />
         </T.Mesh>
         <!-- Covered chrome humbucker -->

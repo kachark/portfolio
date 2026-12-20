@@ -80,19 +80,19 @@ export function createBodyOutlineShape(): Shape {
   // Treble waist sweeping outward to lower horn outer edge
   s.bezierCurveTo(0.041, 0.123, 0.052, 0.138, 0.0505, 0.151);
   // Rounded lower horn tip
-  s.bezierCurveTo(0.0495, 0.158, 0.040, 0.159, 0.0365, 0.151);
+  s.bezierCurveTo(0.0495, 0.158, 0.04, 0.159, 0.0365, 0.151);
   // Treble cutaway scoop into neck pocket
   s.bezierCurveTo(0.033, 0.143, 0.025, 0.134, 0.017, 0.136);
   s.bezierCurveTo(0.013, 0.137, 0.012, 0.142, 0.012, 0.147);
   // Neck pocket end (under fretboard)
   s.lineTo(-0.012, 0.147);
   // Bass cutaway scoop out to upper horn
-  s.bezierCurveTo(-0.012, 0.142, -0.014, 0.137, -0.020, 0.139);
+  s.bezierCurveTo(-0.012, 0.142, -0.014, 0.137, -0.02, 0.139);
   s.bezierCurveTo(-0.029, 0.141, -0.032, 0.155, -0.036, 0.168);
   // Rounded upper horn tip
   s.bezierCurveTo(-0.039, 0.177, -0.049, 0.177, -0.0515, 0.167);
   // Bass upper horn sweeping down to waist
-  s.bezierCurveTo(-0.055, 0.150, -0.043, 0.128, -0.044, 0.106);
+  s.bezierCurveTo(-0.055, 0.15, -0.043, 0.128, -0.044, 0.106);
   // Bass waist flaring to lower bout
   s.bezierCurveTo(-0.045, 0.088, -0.068, 0.075, -0.068, 0.049);
   // Lower bout bass curve back to tail
@@ -191,10 +191,7 @@ export function createCarvedTopGeometry(perimSegments = 160, rings = 14): Buffer
       const avgX = p0.x * (1 - smoothWeight) + (pL.x + pR.x) * 0.5 * smoothWeight;
       const avgY = p0.y * (1 - smoothWeight) + (pL.y + pR.y) * 0.5 * smoothWeight;
       // Blend toward center point
-      next[i] = new Vector2(
-        avgX + (cx - avgX) * pullWeight,
-        avgY + (cy - avgY) * pullWeight
-      );
+      next[i] = new Vector2(avgX + (cx - avgX) * pullWeight, avgY + (cy - avgY) * pullWeight);
     }
     ringPts.push(next);
   }
@@ -455,7 +452,7 @@ export function createFretboardGeometry(lenSegs = 24, widthSegs = 10): BufferGeo
   const yStart = GUITAR_FRET_24_Y - 0.0025;
   const yEnd = GUITAR_NUT_Y;
   const zBase = 0.0206;
-  const edgeThickness = 0.0030;
+  const edgeThickness = 0.003;
   const crown = 0.00045;
 
   const positions: number[] = [];
@@ -516,7 +513,20 @@ export function createFretboardGeometry(lenSegs = 24, widthSegs = 10): BufferGeo
   // Bottom cap at end of fretboard (y = yStart)
   const capIdx = positions.length / 3;
   const hw0 = GUITAR_END_W * 0.5;
-  positions.push(-hw0, yStart, zBase, hw0, yStart, zBase, hw0, yStart, zBase + edgeThickness, -hw0, yStart, zBase + edgeThickness);
+  positions.push(
+    -hw0,
+    yStart,
+    zBase,
+    hw0,
+    yStart,
+    zBase,
+    hw0,
+    yStart,
+    zBase + edgeThickness,
+    -hw0,
+    yStart,
+    zBase + edgeThickness
+  );
   uvs.push(0, 0, 1, 0, 1, 0.1, 0, 0.1);
   indices.push(capIdx, capIdx + 2, capIdx + 1, capIdx, capIdx + 3, capIdx + 2);
 
@@ -577,7 +587,11 @@ export function createPickupRingGeometry(
 }
 
 /** Rounded rectangular covered humbucker shell. */
-export function createHumbuckerCoverGeometry(w = 0.0278, h = 0.0118, depth = 0.0052): BufferGeometry {
+export function createHumbuckerCoverGeometry(
+  w = 0.0278,
+  h = 0.0118,
+  depth = 0.0052
+): BufferGeometry {
   const s = new Shape();
   const r = 0.0014;
   const hw = w / 2;
@@ -619,7 +633,7 @@ export function createStandSpineGeometry(): BufferGeometry {
 export function createCradleArmGeometry(xSign: 1 | -1): BufferGeometry {
   const curve = new CatmullRomCurve3([
     new Vector3(xSign * 0.008, 0.011, -0.042),
-    new Vector3(xSign * 0.032, 0.016, -0.020),
+    new Vector3(xSign * 0.032, 0.016, -0.02),
     new Vector3(xSign * 0.037, 0.022, 0.014),
     new Vector3(xSign * 0.034, 0.031, 0.036)
   ]);
@@ -727,12 +741,13 @@ export function createCharcoalFlameTextures(): TextureBundle {
 
       // Subtle bookmatch brightness difference on left vs right halves (authentic!)
       const sideBias = u < 0.5 ? 1.06 : 0.91;
-      const lum = (0.085 + burst * 0.295) * (0.44 + 0.92 * flame) * (0.88 + 0.24 * grain) * sideBias;
+      const lum =
+        (0.085 + burst * 0.295) * (0.44 + 0.92 * flame) * (0.88 + 0.24 * grain) * sideBias;
 
       // Very slight warm-slate undertone in charcoal, pure near-black at edges
-      const r = Math.min(255, Math.round((lum * 255) * 0.97 + 2));
-      const g = Math.min(255, Math.round((lum * 255) * 0.99 + 2));
-      const b = Math.min(255, Math.round((lum * 255) * 1.04 + 3));
+      const r = Math.min(255, Math.round(lum * 255 * 0.97 + 2));
+      const g = Math.min(255, Math.round(lum * 255 * 0.99 + 2));
+      const b = Math.min(255, Math.round(lum * 255 * 1.04 + 3));
 
       const idx = (py * size + px) * 4;
       cData.data[idx] = r;

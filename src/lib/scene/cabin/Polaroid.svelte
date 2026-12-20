@@ -117,7 +117,9 @@
     for (let i = 0; i < 20; i++) {
       const y = rand() * th;
       g.fillStyle =
-        rand() > 0.5 ? `rgba(255,255,255,${0.08 + rand() * 0.14})` : `rgba(165,152,130,${0.06 + rand() * 0.1})`;
+        rand() > 0.5
+          ? `rgba(255,255,255,${0.08 + rand() * 0.14})`
+          : `rgba(165,152,130,${0.06 + rand() * 0.1})`;
       g.fillRect(0, y, tw, 1 + rand() * 3.5);
     }
 
@@ -172,7 +174,14 @@
     cg.strokeRect(3, 3, CW - 6, CH - 6);
 
     // --- 2. Backlit emissive base (warm paper glow + atmosphere bleed, darker photo pocket) ---
-    const eGrad = eg.createRadialGradient(CW * 0.5, CH * 0.44, PHOTO_S * 0.28, CW * 0.5, CH * 0.5, CH * 0.72);
+    const eGrad = eg.createRadialGradient(
+      CW * 0.5,
+      CH * 0.44,
+      PHOTO_S * 0.28,
+      CW * 0.5,
+      CH * 0.5,
+      CH * 0.72
+    );
     eGrad.addColorStop(0, '#cfc9bc');
     eGrad.addColorStop(0.6, '#e2dacb');
     eGrad.addColorStop(1, '#fff8ea');
@@ -297,7 +306,10 @@
 
   // Tape arrangement: alternate nicely between 1 centered strip and 2 angled corner strips
   const tapeStrips = $derived.by(() => {
-    const useTwoCorners = label === 'London' || label === 'New York' || (label !== 'Switzerland' && label !== 'Boston' && seed < 0.5);
+    const useTwoCorners =
+      label === 'London' ||
+      label === 'New York' ||
+      (label !== 'Switzerland' && label !== 'Boston' && seed < 0.5);
     if (!useTwoCorners) {
       return [
         {
@@ -386,9 +398,7 @@
   });
 
   // Warm off-white paper tinted subtly by the planet atmosphere behind the glass
-  const emissiveTint = $derived(
-    new Color(atmosphere).lerp(new Color('#f5efe0'), 0.58).getStyle()
-  );
+  const emissiveTint = $derived(new Color(atmosphere).lerp(new Color('#f5efe0'), 0.58).getStyle());
 
   // Smooth hover lift animation (subtle tactile lift away from the glass)
   let liftZ = $state(0);
@@ -428,12 +438,7 @@
 
   <!-- Card back face: matte dark instant-film chemical backing (facing the glass) -->
   <T.Mesh geometry={backGeo}>
-    <T.MeshStandardMaterial
-      color="#24252a"
-      roughness={0.95}
-      metalness={0.02}
-      side={DoubleSide}
-    />
+    <T.MeshStandardMaterial color="#24252a" roughness={0.95} metalness={0.02} side={DoubleSide} />
   </T.Mesh>
 
   <!-- Translucent frosted tape strip(s) holding the card onto the glass -->

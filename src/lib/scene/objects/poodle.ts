@@ -75,7 +75,7 @@ export function createPoodle() {
   const suit = new Group(),
     head = new Group();
   const cloth = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
-  const coat = new MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#31160a' });
+  const coat = new MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#160b06' });
   const gloss = new MeshStandardMaterial({ vertexColors: true, roughness: 0.24 });
   const body = part(suit, cloth);
   body.box(seam, [0, -0.28, -0.216], [0.51, 0.57, 0.23]);
@@ -179,7 +179,7 @@ export function createPoodle() {
       locks.setColorAt(index++, new Color(colors[Math.floor(random() * colors.length)]));
     }
   }
-  fur.oval('#824226', [0, -0.036, 0], [0.211, 0.243, 0.201]);
+  fur.oval('#4a2a1c', [0, -0.036, 0], [0.211, 0.243, 0.201]);
   const neck = part(suit, coat);
   neck.oval('#5e2c18', [0, 0.112, -0.035], [0.157, 0.18, 0.146]);
   neck.finish();
@@ -190,15 +190,15 @@ export function createPoodle() {
       '#663018',
       '#76371d'
     ]);
-    fur.oval('#ad6841', [s * 0.094, 0.054, 0.171], [0.057, 0.017, 0.022], -s * 0.31);
+    fur.oval('#6a432f', [s * 0.094, 0.054, 0.171], [0.057, 0.017, 0.022], -s * 0.31);
     face.oval('#25130e', [s * 0.092, -0.008, 0.181], [0.048, 0.054, 0.034]);
     face.oval('#a15925', [s * 0.092, -0.01, 0.194], [0.04, 0.045, 0.028]);
     face.oval('#090605', [s * 0.09, -0.005, 0.207], [0.033, 0.038, 0.023]);
   }
-  fur.oval('#9d5831', [0, -0.089, 0.209], [0.091, 0.077, 0.124]);
+  fur.oval('#5a3523', [0, -0.089, 0.209], [0.091, 0.077, 0.124]);
   face.oval('#1b0c09', [0, -0.165, 0.26], [0.079, 0.045, 0.065]);
-  fur.oval('#854526', [0, -0.185, 0.252], [0.079, 0.034, 0.067]);
-  for (const s of sides) fur.oval('#ac6941', [s * 0.042, -0.116, 0.269], [0.066, 0.059, 0.069]);
+  fur.oval('#4d2c1d', [0, -0.185, 0.252], [0.079, 0.034, 0.067]);
+  for (const s of sides) fur.oval('#6b4430', [s * 0.042, -0.116, 0.269], [0.066, 0.059, 0.069]);
   face.oval('#29130e', [0, -0.077, 0.332], [0.069, 0.046, 0.039]);
   for (const s of sides)
     face.oval('#100905', [s * 0.035, -0.08, 0.363], [0.015, 0.01, 0.008], s * 0.37);

@@ -13,7 +13,7 @@
 
   let { entries, onselect }: { entries: Entry[]; onselect: (slug: string) => void } = $props();
 
-  const LIFT = 0.42; // sheet centre above the desk
+  const LIFT = 0.3; // top of the beam, where the sheet's bottom edge sits
   let t = $state(0);
   useTask((dt) => (t += dt));
 
@@ -36,8 +36,8 @@
   </T.Mesh>
 
   <!-- Projection: a soft beam widening up to the sheet -->
-  <T.Mesh position.y={LIFT / 2 - 0.05}>
-    <T.CylinderGeometry args={[0.36, 0.06, LIFT - 0.12, 48, 1, true]} />
+  <T.Mesh position.y={(LIFT + 0.04) / 2}>
+    <T.CylinderGeometry args={[0.3, 0.06, LIFT - 0.04, 48, 1, true]} />
     <T.MeshBasicMaterial
       color="#9cc3e6"
       transparent
@@ -48,38 +48,44 @@
     />
   </T.Mesh>
 
-  <HTML transform position.y={LIFT + 0.06} scale={0.07} pointerEvents="auto">
-    <nav
-      {@attach isolatePointer}
-      class="holo"
-      style:--boot={Math.min(1, t / 0.9)}
-      aria-label="Manifest"
-    >
-      <p class="head">Manifest · {entries.length} aboard</p>
-      <ol>
-        {#each entries as entry (entry.slug)}
-          <li>
-            <a
-              href={resolve('/manifest/[slug]', { slug: entry.slug })}
-              class:lit={ship.hovered === entry.slug}
-              onclick={(e) => choose(e, entry.slug)}
-              onpointerenter={() => (ship.hovered = entry.slug)}
-              onpointerleave={() => (ship.hovered = null)}
-              onfocus={() => (ship.hovered = entry.slug)}
-              onblur={() => (ship.hovered = null)}
-            >
-              <span class="kind">{entry.kind}</span>
-              <span>{entry.title}</span>
-            </a>
-          </li>
-        {/each}
-      </ol>
-      <a class="foot" href={resolve('/manifest')}>Text version</a>
-    </nav>
+  <HTML transform position.y={LIFT} scale={0.07} pointerEvents="auto">
+    <!-- Threlte centres transformed HTML on its position; lift the sheet by half its height so its bottom edge stands on the beam. -->
+    <div class="anchor">
+      <nav
+        {@attach isolatePointer}
+        class="holo"
+        style:--boot={Math.min(1, t / 0.9)}
+        aria-label="Manifest"
+      >
+        <p class="head">Manifest · {entries.length} aboard</p>
+        <ol>
+          {#each entries as entry (entry.slug)}
+            <li>
+              <a
+                href={resolve('/manifest/[slug]', { slug: entry.slug })}
+                class:lit={ship.hovered === entry.slug}
+                onclick={(e) => choose(e, entry.slug)}
+                onpointerenter={() => (ship.hovered = entry.slug)}
+                onpointerleave={() => (ship.hovered = null)}
+                onfocus={() => (ship.hovered = entry.slug)}
+                onblur={() => (ship.hovered = null)}
+              >
+                <span class="kind">{entry.kind}</span>
+                <span>{entry.title}</span>
+              </a>
+            </li>
+          {/each}
+        </ol>
+        <a class="foot" href={resolve('/manifest')}>Text version</a>
+      </nav>
+    </div>
   </HTML>
 </T.Group>
 
 <style>
+  .anchor {
+    transform: translateY(-50%);
+  }
   .holo {
     width: 21rem;
     padding: 1rem 1.1rem 0.9rem;

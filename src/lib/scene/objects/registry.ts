@@ -1,6 +1,7 @@
 import type { Component } from 'svelte';
 import type { ObjectId } from '$lib/content/types';
 import Placeholder from './Placeholder.svelte';
+import Swarm from './Swarm.svelte';
 
 export interface ObjectSpec {
   component: Component;
@@ -16,7 +17,7 @@ export interface ObjectSpec {
 export const objects: Record<ObjectId, ObjectSpec> = {
   satellite: { component: Placeholder, radius: 1 },
   vehicle: { component: Placeholder, radius: 1 },
-  swarm: { component: Placeholder, radius: 2.5 },
+  swarm: { component: Swarm, radius: 2.5, spin: 0 },
   humanoid: { component: Placeholder, radius: 1 },
   poodle: { component: Placeholder, radius: 1 }
 };

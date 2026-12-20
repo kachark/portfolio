@@ -8,7 +8,7 @@
   import { DRIFT_FAR, DRIFT_NEAR, fovForAspect } from './layout';
   import { objects } from './objects/registry';
 
-  import { swarmPath } from './objects/swarm/orbit';
+  import { swarmPath, type Limb } from './objects/swarm/orbit';
   import type { PlanetKind } from './planet/params';
   import { dataColor } from '$lib/theme/tokens';
 
@@ -105,10 +105,18 @@
     return routes[Math.floor(Math.random() * routes.length)]();
   }
 
+  let lastLimb: Limb | undefined;
+
+  function nextOrbit() {
+    const path = swarmPath(Math.random, lastLimb);
+    lastLimb = path.curve.limb;
+    return path;
+  }
+
   const specOf = (entry: Entry) => objects[entry.object as ObjectId];
   const makePath = (entry: Entry) =>
     entry.object === 'swarm'
-      ? swarmPath()
+      ? nextOrbit()
       : specOf(entry).motion === 'flight'
         ? flightPath()
         : driftPath(specOf(entry).depth);

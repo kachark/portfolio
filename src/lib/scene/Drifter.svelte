@@ -58,7 +58,6 @@
   const ahead = new V3();
   const heading = new Quaternion();
   const bank = new Quaternion();
-  $effect(() => void group.scale.setScalar(path.scale ?? 1));
 
   useTask((delta) => {
     speed += ((hovered ? 0.15 : 1) - speed) * Math.min(1, delta * 3);
@@ -80,7 +79,10 @@
       group.rotation.z += path.spin.z * tumble;
     }
 
-    reach = Math.max(1, -group.position.z / 12) / (path.scale ?? 1);
+    const scale =
+      path.curve instanceof SwarmOrbit ? path.curve.scaleAt(group.position.z) : (path.scale ?? 1);
+    group.scale.setScalar(scale);
+    reach = Math.max(1, -group.position.z / 12) / scale;
     if (progress >= 1) ondone();
   });
 
@@ -91,7 +93,9 @@
 </script>
 
 {#if path.curve instanceof SwarmOrbit}
-  <OrbitLine position={group.position} color={orbitColor} />
+  {#key path.curve}
+    <OrbitLine orbit={path.curve} position={group.position} color={orbitColor} />
+  {/key}
 {/if}
 <T is={group}>
   <spec.component />

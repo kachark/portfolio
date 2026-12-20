@@ -26,6 +26,7 @@ export const DESK_HALF_WIDTH = 3.2;
 
 /** Things on the desk: positions are where each sits on the desk top. */
 export const EMITTER_POSITION = new Vector3(-0.8, DESK_Y, -1.7);
+export const MUG_POSITION = new Vector3(-1.26, DESK_Y, -1.94);
 export const BOBBLEHEAD_POSITION = new Vector3(-0.23, DESK_Y, -2.04);
 export const FIGURINE_POSITION = new Vector3(0.15, DESK_Y, -2.0);
 /** Figurine height, desk to headstock tip. */

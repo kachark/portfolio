@@ -10,8 +10,9 @@
   import Figurine from './Figurine.svelte';
   import Hologram from './Hologram.svelte';
   import Hull from './Hull.svelte';
+  import Mug from './Mug.svelte';
   import Polaroid from './Polaroid.svelte';
-  import { BOBBLEHEAD_POSITION, FIGURINE_POSITION, POLAROIDS } from './layout';
+  import { BOBBLEHEAD_POSITION, FIGURINE_POSITION, MUG_POSITION, POLAROIDS } from './layout';
 
   let {
     entries,
@@ -43,6 +44,9 @@
 <Hologram {entries} {onselect} />
 
 <!-- Decoration only: not selectable. -->
+<T.Group position={MUG_POSITION.toArray()} rotation.y={0.48}>
+  <Mug />
+</T.Group>
 <T.Group position={BOBBLEHEAD_POSITION.toArray()} rotation.y={0.31}>
   <Bobblehead />
 </T.Group>

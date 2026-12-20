@@ -41,13 +41,8 @@
 <Hull {atmosphere} />
 <Hologram {entries} {onselect} />
 
-<T.Group
-  position={FIGURINE_POSITION.toArray()}
-  rotation.y={-0.35}
-  onpointerenter={hover('music')}
-  onpointerleave={hover(null)}
-  onclick={() => onselect('music')}
->
+<!-- Decoration only: not selectable. -->
+<T.Group position={FIGURINE_POSITION.toArray()} rotation.y={-0.35}>
   <Figurine />
 </T.Group>
 

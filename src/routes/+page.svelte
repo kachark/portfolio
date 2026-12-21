@@ -9,6 +9,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import EntryView from '$lib/components/EntryView.svelte';
+  import CabinLink from '$lib/making-of/CabinLink.svelte';
   import { entries, getEntry } from '$lib/content';
   import type ShipComponent from '$lib/scene/Ship.svelte';
   import { planetFromSeed, randomSeed } from '$lib/scene/planet/params';
@@ -145,6 +146,7 @@
     {/if}
   </main>
 {/if}
+<CabinLink />
 
 <style>
   main {

@@ -18,6 +18,7 @@
     </p>
     <nav class="label">
       <a href={resolve('/')}>Board the ship →</a>
+      <a href={resolve('/making-of')}>How it was made</a>
       <a href="https://github.com/kachark" target="_blank" rel="noopener noreferrer">
         GitHub<span class="visually-hidden"> (opens in a new tab)</span>
       </a>
@@ -63,6 +64,7 @@
   }
   nav {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-4);
   }
   .entries {

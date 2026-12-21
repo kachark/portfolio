@@ -88,18 +88,14 @@ export const ARM_STOWED = new Vector3(1.95, DESK_Y + 0.3, -2.62);
  * desk figures, and the middle of the window stays clear for the locked object.
  */
 export const PROJECTOR_OPEN = {
-  position: new Vector3(0.3, -0.5, -1.6),
+  position: new Vector3(0.08, -0.5, -1.6),
   rotation: new Euler(0, -0.2, 0)
 };
 /** Radius of the scan (the hologram of the selected object) above the projector. */
 export const SCAN_RADIUS = 0.2;
 
 /**
- * Camera poses: looking out, and settled a touch toward the scan while
- * something is selected (selecting never takes you away from the object).
+ * The viewer's head, looking out. Locking a target never moves it: the
+ * object keeps its own motion and the reticle follows it.
  */
 export const CAMERA_IDLE = { position: new Vector3(0, 0, 0), target: new Vector3(0, 0.05, -3) };
-export const CAMERA_SCAN = {
-  position: new Vector3(0.05, -0.02, 0),
-  target: new Vector3(0.14, -0.03, -3)
-};

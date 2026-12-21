@@ -15,7 +15,7 @@
   import { isObjectId, objects } from '../objects/registry';
   import { markScan } from './context';
   import { hologram } from './holo';
-  import { selection } from './selection.svelte';
+  import { fixes } from './track.svelte';
   import SwarmGlyph from './SwarmGlyph.svelte';
 
   let { entry, color }: { entry: Entry; color: string } = $props();
@@ -50,15 +50,16 @@
   });
 
   const outside = $derived(isObjectId(entry.object));
+  const fix = $derived(fixes.locked?.slug === entry.slug ? fixes.locked : null);
   const callouts = $derived(
     [
       `Class · ${entry.kind}`,
       entry.org ? `Org · ${entry.org}` : entry.period ? `Period · ${entry.period}` : null,
-      outside && selection.range !== null
-        ? `Rng · ${selection.range.toFixed(1)} km`
-        : outside
-          ? 'Rng · acquiring'
-          : 'Aboard'
+      !outside
+        ? 'Aboard'
+        : fix?.present
+          ? `Rng · ${fix.range.toFixed(1)} km`
+          : 'Rng · beyond view'
     ].filter((c): c is string => !!c)
   );
 </script>

@@ -14,45 +14,35 @@
     scale?: number;
     /** Scale by depth instead of `scale` (an orbit that recedes and returns). */
     scaleAt?: (z: number) => number;
-    /**
-     * Station: the fraction of the route where a selected object that has not
-     * yet passed it comes to a stop in clear view and waits (a hailed object,
-     * or the swarm on its orbit). Past it, a selected object pauses in place.
-     */
-    stop?: number;
   }
 </script>
 
 <script lang="ts">
   // Moves one object along its path: drifting objects tumble slowly, flying
   // ones keep their nose along the direction of travel and bank into turns.
-  // Hover slows it and shows its label; click selects it. Selected, it
-  // station-keeps (drift or flight pauses) inside a target lock.
-  import { T, useTask, useThrelte } from '@threlte/core';
-  import { HTML, useCursor, type IntersectionEvent } from '@threlte/extras';
+  // It never stops for the viewer: hovering acquires it and a press locks it
+  // (select/selection.svelte.ts), and the reticle follows it as it goes.
+  import { T, useTask } from '@threlte/core';
+  import { useCursor, type IntersectionEvent } from '@threlte/extras';
   import type { Snippet } from 'svelte';
   import { prefersReducedMotion } from 'svelte/motion';
   import { Group, Mesh, Quaternion, Vector3 as V3 } from 'three';
   import type { DriftingEntry } from '$lib/content/types';
-  import { ship } from './hover.svelte';
   import { objects } from './objects/registry';
-  import LockBox from './select/LockBox.svelte';
-  import { designation, selection } from './select/selection.svelte';
+  import { acquire, press, unacquire } from './select/selection.svelte';
+  import { track } from './select/track.svelte';
 
   let {
     entry,
     path,
     ondone,
     onselect,
-    onhail,
     overlay
   }: {
     entry: DriftingEntry;
     path: Path;
     ondone: () => void;
     onselect: (slug: string) => void;
-    /** Selected while out of view: ask to be flown in. */
-    onhail?: () => void;
     /** Drawn beside the object, outside its transform (e.g. its orbit line). */
     overlay?: Snippet<[position: Vector3]>;
   } = $props();
@@ -62,23 +52,8 @@
   const body = new Group();
   /** Invisible hit target, a unit sphere scaled each frame (see HIT_PAD). */
   const hit = new Mesh();
-  const { camera } = useThrelte();
   let progress = 0;
-  let pointed = $state(false);
-  const selected = $derived(selection.slug === entry.slug);
-  // The lock holds once the object is in view: at once if it already was when
-  // selected, otherwise when it reaches its station.
-  let acquired = $state(false);
-  const locked = $derived(selected && acquired);
-  // Hovered here, or its row in the hologram manifest.
-  const hovered = $derived(!selected && (pointed || ship.hovered === entry.slug));
-  let wasSelected = false;
-  /** |NDC| beyond which an object counts as out of view. */
-  const VIEW_EDGE = 0.9;
-  /** How quickly (1/s) a selected object closes on its station. */
-  const STATION_RATE = 1.4;
-  const ndc = new V3();
-  let speed = 1;
+  let finished = false;
   /** Hit target radius over the object's own: moving things are hard to click. */
   const HIT_PAD = 1.6;
   /** Depth over which the hit target keeps a constant on-screen size. */
@@ -87,6 +62,8 @@
   const CALM_PACE = 0.4;
   const cursor = useCursor();
 
+  $effect(() => track(entry.slug, { root: group, body, radius: spec.radius }));
+
   const FORWARD = new V3(1, 0, 0);
   const tangent = new V3();
   const ahead = new V3();
@@ -94,27 +71,8 @@
   const bank = new Quaternion();
 
   useTask((delta) => {
-    if (selected !== wasSelected) {
-      ndc.copy(group.position).project(camera.current);
-      const inView = ndc.z < 1 && Math.abs(ndc.x) < VIEW_EDGE && Math.abs(ndc.y) < VIEW_EDGE;
-      acquired = selected && inView;
-      // Out of view with nowhere to stop in view: ask to be flown in.
-      if (selected && !inView && (path.stop === undefined || progress >= path.stop)) onhail?.();
-      wasSelected = selected;
-    }
-
     const pace = prefersReducedMotion.current ? CALM_PACE : 1;
-    const stopping = selected && path.stop !== undefined && progress < path.stop;
-    if (stopping) {
-      // Come about quickly and ease to a stop at the station point.
-      const left = path.stop! - progress;
-      progress += Math.min(left, left * (1 - Math.exp(-delta * STATION_RATE)) + delta * 0.002);
-      speed = 0;
-      if (path.stop! - progress < 0.002) acquired = true;
-    } else {
-      speed += ((selected ? 0 : hovered ? 0.15 : 1) - speed) * Math.min(1, delta * 3);
-      progress = Math.min(1, progress + (delta * speed * pace) / path.duration);
-    }
+    progress = Math.min(1, progress + (delta * pace) / path.duration);
     path.curve.getPointAt(progress, group.position);
 
     if (path.orient) {
@@ -126,7 +84,7 @@
       bank.setFromAxisAngle(FORWARD, Math.max(-0.6, Math.min(0.6, turn * 25)));
       group.quaternion.slerp(heading.multiply(bank), Math.min(1, delta * 4));
     } else {
-      const tumble = (spec.spin ?? 1) * delta * pace * (stopping ? 0.4 : speed);
+      const tumble = (spec.spin ?? 1) * delta * pace;
       group.rotation.x += path.spin.x * tumble;
       group.rotation.y += path.spin.y * tumble;
       group.rotation.z += path.spin.z * tumble;
@@ -137,18 +95,19 @@
     // Grow the target with distance so far-off flyers stay clickable.
     const reach = Math.max(1, -group.position.z / HIT_FAR) / scale;
     hit.scale.setScalar(spec.radius * HIT_PAD * reach);
-    if (progress >= 1 && !selected) ondone();
+    // Its pass is over, locked or not: the reticle shows where it went.
+    if (progress >= 1 && !finished) {
+      finished = true;
+      ondone();
+    }
   });
 
   function enter() {
-    pointed = true;
-    ship.hovered = entry.slug;
+    acquire(entry.slug);
     cursor.onPointerEnter();
   }
   function leave() {
-    pointed = false;
-    // Another object or a manifest row may own the hover by now.
-    if (ship.hovered === entry.slug) ship.hovered = null;
+    unacquire(entry.slug);
     cursor.onPointerLeave();
   }
 </script>
@@ -160,43 +119,9 @@
     is={hit}
     onpointerenter={enter}
     onpointerleave={leave}
-    onclick={(e: IntersectionEvent<MouseEvent>) => (e.stopPropagation(), onselect(entry.slug))}
+    onclick={(e: IntersectionEvent<MouseEvent>) => (e.stopPropagation(), press(entry.slug, onselect))}
   >
     <T.SphereGeometry args={[1, 12, 8]} />
     <T.MeshBasicMaterial visible={false} />
   </T>
-  {#if locked}
-    <LockBox
-      root={group}
-      {body}
-      radius={spec.radius}
-      label={designation(entry.order, entry.object)}
-    />
-  {/if}
-  {#if hovered}
-    <HTML center pointerEvents="none">
-      <div class="tag">
-        <span class="label">{entry.kind}{entry.org ? ` · ${entry.org}` : ''}</span>
-        <strong>{entry.title}</strong>
-      </div>
-    </HTML>
-  {/if}
 </T>
-
-<style>
-  .tag {
-    transform: translateY(-4.5rem);
-    display: grid;
-    gap: 0.15rem;
-    padding: 0.45rem 0.7rem;
-    white-space: nowrap;
-    background: color-mix(in oklab, var(--bg) 75%, transparent);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    backdrop-filter: blur(6px);
-  }
-  strong {
-    font-weight: 500;
-    font-size: var(--step--1);
-  }
-</style>

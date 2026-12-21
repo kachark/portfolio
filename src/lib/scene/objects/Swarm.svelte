@@ -224,7 +224,7 @@
 
   /** Tell the plot where everything is (only while someone is looking). */
   function report() {
-    if (!selection.slug) return;
+    if (!selection.locked) return;
     const r = selection.swarm;
     r.agents = round.agents.map((_, i) => toP(agentAt(round, roundTargets, i, time)));
     r.sizes = round.agents.map((a) => a.size);

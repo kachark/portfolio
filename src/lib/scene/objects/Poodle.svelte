@@ -5,7 +5,7 @@
   import { prefersReducedMotion } from 'svelte/motion';
   import { Vector3 } from 'three';
   import { cabin } from '$lib/theme/tokens';
-  import { ship } from '../hover.svelte';
+  import { selection } from '../select/selection.svelte';
   import { createPoodle } from './poodle';
   import { inScan } from '../select/context';
 
@@ -60,7 +60,8 @@
   }}
 />
 <T is={suit} />
-{#if ship.hovered !== 'poodle' && !scanned}
+<!-- Hidden while targeted: the reticle's tag says who it is. -->
+{#if selection.acquired !== 'poodle' && selection.locked !== 'poodle' && !scanned}
   <HTML center position={[0, 0.985, 0]} pointerEvents="none">
     <span style:--signal={cabin.signal}>! LOST CARGO</span>
   </HTML>

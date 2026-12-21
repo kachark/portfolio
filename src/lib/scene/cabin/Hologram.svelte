@@ -1,7 +1,8 @@
 <script lang="ts">
   // The manifest, projected from an emitter puck in the armrest: a pale sheet of
-  // light with real (crisp, focusable) HTML on it. Hovering a row highlights
-  // the matching object outside; choosing one selects it.
+  // light with real (crisp, focusable) HTML on it. Hovering or focusing a row
+  // acquires its target (the reticle frames it, or points to where it is);
+  // choosing one locks it. Up and Down move between rows.
   //
   // The sheet is tilted in 3D, and WebKit hit-tests 3D-transformed DOM in the
   // wrong place. So the pointer goes to an invisible plane the size of the
@@ -14,7 +15,8 @@
   import { resolve } from '$app/paths';
   import type { Entry } from '$lib/content/types';
   import { glow } from '../grade/glow';
-  import { ship } from '../hover.svelte';
+  import { visit } from '$lib/hud/visit.svelte';
+  import { acquire, press as pressTarget, selection, unacquire } from '../select/selection.svelte';
   import { EMITTER_POSITION } from './layout';
 
   let {
@@ -60,28 +62,41 @@
     return null;
   }
 
+  const rowUnder = (e: IntersectionEvent<PointerEvent | MouseEvent>) =>
+    e.uv ? rowAt(e.uv.x * w, (1 - e.uv.y) * h) : null;
+
   function point(e: IntersectionEvent<PointerEvent>) {
     e.stopPropagation();
-    const uv = e.uv;
-    const row = uv ? rowAt(uv.x * w, (1 - uv.y) * h) : null;
+    const row = rowUnder(e);
     if (row === pointed) return;
     if (row && !pointed) cursor.onPointerEnter();
     if (!row && pointed) cursor.onPointerLeave();
-    // Hand the hover over without clearing one an object outside now owns.
-    if (pointed !== 'text' && ship.hovered === pointed) ship.hovered = null;
+    if (pointed && pointed !== 'text') unacquire(pointed);
     pointed = row;
-    if (row && row !== 'text') ship.hovered = row;
+    if (row && row !== 'text') acquire(row);
   }
   function leave() {
-    if (pointed && pointed !== 'text' && ship.hovered === pointed) ship.hovered = null;
+    if (pointed && pointed !== 'text') unacquire(pointed);
     pointed = null;
     cursor.onPointerLeave();
   }
+  // From the row under the press itself: a tap brings no pointer move first.
   function press(e: IntersectionEvent<MouseEvent>) {
     e.stopPropagation();
-    if (!pointed) return;
-    if (pointed === 'text') goto(resolve('/manifest'));
-    else onselect(pointed);
+    const row = rowUnder(e);
+    if (row === 'text') goto(resolve('/manifest'));
+    else if (row) pressTarget(row, onselect);
+  }
+
+  /** Up and Down step through the rows (focus acquires; Enter locks). */
+  function step(e: KeyboardEvent & { currentTarget: HTMLAnchorElement }) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const rows = [...(sheet?.querySelectorAll<HTMLElement>('a[data-row]') ?? [])];
+    const at = rows.indexOf(e.currentTarget);
+    if (at < 0) return;
+    e.preventDefault();
+    const next = (at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
+    rows[next].focus({ preventScroll: true });
   }
 </script>
 
@@ -134,20 +149,31 @@
         style:--data={color}
         aria-label="Manifest"
       >
-        <p class="head">Manifest · {entries.length} aboard</p>
+        <p class="head">
+          Manifest · {entries.length} aboard
+          <!-- Until the first lock of the visit: say these rows open things. -->
+          {#if !visit.locked}<span class="hint">
+              · {selection.input === 'touch' ? 'tap' : 'select'} to open</span
+            >{/if}
+        </p>
         <ol>
           {#each entries as entry (entry.slug)}
             <li>
               <a
                 href={resolve('/manifest/[slug]', { slug: entry.slug })}
                 data-row={entry.slug}
-                class={{ lit: ship.hovered === entry.slug }}
+                class={{
+                  lit: selection.acquired === entry.slug,
+                  locked: selection.locked === entry.slug
+                }}
+                aria-current={selection.locked === entry.slug ? 'true' : undefined}
                 onclick={(e) => choose(e, entry.slug)}
-                onfocus={() => (ship.hovered = entry.slug)}
-                onblur={() => ship.hovered === entry.slug && (ship.hovered = null)}
+                onkeydown={step}
+                onfocus={() => acquire(entry.slug)}
+                onblur={() => unacquire(entry.slug)}
               >
                 <span class="kind">{entry.kind}</span>
-                <span>{entry.title}</span>
+                <span class="title">{entry.title}</span>
               </a>
             </li>
           {/each}
@@ -229,11 +255,36 @@
     color: inherit;
     text-decoration: none;
     border-radius: 2px;
+    transition:
+      background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out);
   }
   a:focus-visible,
   a.lit {
     background: color-mix(in oklab, var(--data) 16%, transparent);
     color: #fff;
+  }
+  /* Rows read as links: the title underlines as it is acquired. */
+  .title {
+    text-decoration: underline 1px transparent;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color 160ms var(--ease-out);
+  }
+  a.lit .title,
+  a:focus-visible .title {
+    text-decoration-color: color-mix(in oklab, var(--data) 70%, transparent);
+  }
+  /* The locked row keeps a signal tick: this is what the panel is showing. */
+  a.locked {
+    box-shadow: inset 2px 0 0 var(--signal);
+    color: #fff;
+  }
+  a:focus-visible {
+    outline: 1px solid color-mix(in oklab, var(--data) 80%, white);
+    outline-offset: 1px;
+  }
+  .hint {
+    color: color-mix(in oklab, var(--data) 70%, black);
   }
   .kind,
   .foot {

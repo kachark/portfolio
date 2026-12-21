@@ -21,8 +21,12 @@
     {#if entry.links?.length}
       <ul class="links">
         {#each entry.links as link (link.href)}
-          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external links -->
-          <li><a href={link.href} rel="noopener">{link.label} ↗</a></li>
+          <li>
+            <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external links -->
+            <a href={link.href} target="_blank" rel="noopener noreferrer">
+              {link.label} ↗<span class="visually-hidden"> (opens in a new tab)</span>
+            </a>
+          </li>
         {/each}
       </ul>
     {/if}

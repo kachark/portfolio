@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The swarm's scan is a tactical plot: the relative orbit plane, live, with
-  // the real fleet on it. Draw a formation (or pick one) and the swarm outside
-  // flies it; the plot shows the assignment and the arcs. The window is the
-  // effect, the hologram is the instrument.
+  // The swarm's tactical plot, at the head of its reading panel: the relative
+  // orbit plane, live, with the real fleet on it. Draw a formation (or pick
+  // one) and the swarm outside flies it; the plot shows the assignment and the
+  // arcs. The window is the effect, the plot is the instrument.
   import { formationFrom, PRESETS, type P2 } from '$lib/components/maneuver/formation';
   import { COUNT } from '$lib/scene/objects/swarm/scenario';
   import { commandSwarm, selection } from './selection.svelte';
@@ -130,10 +130,9 @@
 
 <style>
   .plot {
-    width: 19rem;
-    padding: 0.55rem 0.6rem 0.5rem;
+    padding: 0.65rem 0.7rem 0.6rem;
     font-family: var(--font-mono);
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--data);
@@ -206,7 +205,7 @@
     letter-spacing: inherit;
     text-transform: inherit;
     color: inherit;
-    padding: 0.2rem 0.45rem;
+    padding: 0.3rem 0.55rem;
     background: transparent;
     border: 1px solid color-mix(in oklab, var(--data) 35%, transparent);
     border-radius: 2px;

@@ -20,7 +20,7 @@
     ShaderMaterial,
     Vector3
   } from 'three';
-  import { norm, onOrbit, type Vec3 } from './swarm/cw';
+  import { norm, onOrbit, zeroState, type Vec3 } from './swarm/cw';
   import {
     agentAt,
     alongside,
@@ -163,7 +163,6 @@
 
   // --- Animation ------------------------------------------------------------
   const { renderer, size, camera } = useThrelte();
-  const tmp = new Float32Array(3);
 
   const root = new Group();
   const here = new Vector3();
@@ -238,6 +237,10 @@
     }
   }
 
+  // Per-frame scratch, so the render loop allocates nothing.
+  const position: Vec3 = [0, 0, 0];
+  const trailPoint: Vec3 = [0, 0, 0];
+  const orbitState = zeroState();
   useTask((delta) => {
     time += Math.min(delta, 0.1);
     command();
@@ -266,7 +269,10 @@
     // Targets wheel continuously (or mark the commanded slots).
     const tPos = targetPoints.geometry.getAttribute('position') as BufferAttribute;
     if (slots) slots.forEach((r, j) => put(tPos.array as Float32Array, j, r));
-    else orbits.forEach((o, j) => put(tPos.array as Float32Array, j, onOrbit(o, N, time).r));
+    else
+      orbits.forEach((o, j) =>
+        put(tPos.array as Float32Array, j, onOrbit(o, N, time, orbitState).r)
+      );
     tPos.needsUpdate = true;
     report();
 
@@ -279,7 +285,7 @@
     const since = time - p.tAssign;
 
     p.agents.forEach((a, i) => {
-      const position = agentAt(p, roundTargets, i, time);
+      agentAt(p, roundTargets, i, time, position);
       // Two-impulse transfer: one burn at departure, one at arrival, each
       // flaring opposite its Δv. Sharp ignition, quick cutoff.
       const x = transferOf(p, i);
@@ -310,8 +316,8 @@
         for (let e = 0; e < 2; e++) {
           const back = ((s2 + e) / (TRAIL - 1)) * TRAIL_SPAN;
           const t = Math.max(p.tAssign, time - back);
-          put(tmp, 0, agentAt(p, roundTargets, i, t));
-          trPos.setXYZ(seg + e, tmp[0], tmp[1], tmp[2]);
+          agentAt(p, roundTargets, i, t, trailPoint);
+          trPos.setXYZ(seg + e, trailPoint[1], trailPoint[0], trailPoint[2]);
           const f = strength * (1 - (s2 + e) / (TRAIL - 1)) ** 1.5;
           trCol.setXYZ(seg + e, AMBER.r * f, AMBER.g * f, AMBER.b * f);
         }

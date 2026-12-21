@@ -7,8 +7,8 @@
   // wrong place. So the pointer goes to an invisible plane the size of the
   // sheet (raycast by Threlte), mapped to the rows by their layout boxes; the
   // DOM keeps focus, keyboard and screen readers, but takes no pointer input.
-  import { T, useTask } from '@threlte/core';
-  import { HTML, type IntersectionEvent } from '@threlte/extras';
+  import { T } from '@threlte/core';
+  import { HTML, useCursor, type IntersectionEvent } from '@threlte/extras';
   import { AdditiveBlending, DoubleSide } from 'three';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -16,13 +16,21 @@
   import { ship } from '../hover.svelte';
   import { EMITTER_POSITION } from './layout';
 
-  let { entries, onselect }: { entries: Entry[]; onselect: (slug: string) => void } = $props();
+  let {
+    entries,
+    color,
+    onselect
+  }: {
+    entries: Entry[];
+    /** The projected-data colour (the planet's data colour). */
+    color: string;
+    onselect: (slug: string) => void;
+  } = $props();
 
   const LIFT = 0.3; // top of the beam, where the sheet's bottom edge sits
   const SCALE = 0.07;
   const UNIT = SCALE * 0.025; // scene units per css px of the sheet (Threlte <HTML transform>)
-  let t = $state(0);
-  useTask((dt) => (t += dt));
+  const cursor = useCursor();
 
   let sheet = $state<HTMLElement>();
   let w = $state(0);
@@ -56,14 +64,17 @@
     const uv = e.uv;
     const row = uv ? rowAt(uv.x * w, (1 - uv.y) * h) : null;
     if (row === pointed) return;
+    if (row && !pointed) cursor.onPointerEnter();
+    if (!row && pointed) cursor.onPointerLeave();
+    // Hand the hover over without clearing one an object outside now owns.
+    if (pointed !== 'text' && ship.hovered === pointed) ship.hovered = null;
     pointed = row;
-    ship.hovered = row && row !== 'text' ? row : null;
-    document.body.style.cursor = row ? 'pointer' : '';
+    if (row && row !== 'text') ship.hovered = row;
   }
   function leave() {
+    if (pointed && pointed !== 'text' && ship.hovered === pointed) ship.hovered = null;
     pointed = null;
-    ship.hovered = null;
-    document.body.style.cursor = '';
+    cursor.onPointerLeave();
   }
   function press(e: IntersectionEvent<MouseEvent>) {
     e.stopPropagation();
@@ -81,14 +92,14 @@
   </T.Mesh>
   <T.Mesh position.y={0.041} rotation.x={-Math.PI / 2}>
     <T.CircleGeometry args={[0.07, 48]} />
-    <T.MeshBasicMaterial color="#9cc3e6" toneMapped={false} />
+    <T.MeshBasicMaterial {color} toneMapped={false} />
   </T.Mesh>
 
   <!-- Projection: a soft beam widening up to the sheet -->
   <T.Mesh position.y={(LIFT + 0.04) / 2}>
     <T.CylinderGeometry args={[0.3, 0.06, LIFT - 0.04, 48, 1, true]} />
     <T.MeshBasicMaterial
-      color="#9cc3e6"
+      {color}
       transparent
       opacity={0.05}
       blending={AdditiveBlending}
@@ -118,7 +129,7 @@
         bind:offsetWidth={w}
         bind:offsetHeight={h}
         class="holo"
-        style:--boot={Math.min(1, t / 0.9)}
+        style:--data={color}
         aria-label="Manifest"
       >
         <p class="head">Manifest · {entries.length} aboard</p>
@@ -131,7 +142,7 @@
                 class={{ lit: ship.hovered === entry.slug }}
                 onclick={(e) => choose(e, entry.slug)}
                 onfocus={() => (ship.hovered = entry.slug)}
-                onblur={() => (ship.hovered = null)}
+                onblur={() => ship.hovered === entry.slug && (ship.hovered = null)}
               >
                 <span class="kind">{entry.kind}</span>
                 <span>{entry.title}</span>
@@ -155,31 +166,51 @@
   .anchor {
     transform: translateY(-50%);
   }
+  /* The projected light, from the planet's data colour (tokens.ts). */
   .holo {
+    --glow: color-mix(in oklab, var(--data) 18%, transparent);
     position: relative;
     width: 21rem;
     padding: 1rem 1.1rem 0.9rem;
-    color: #d7ecff;
+    color: color-mix(in oklab, var(--data) 45%, white);
     font-family: var(--font-mono);
     font-size: 0.78rem;
     letter-spacing: 0.03em;
     background:
-      repeating-linear-gradient(0deg, rgb(156 195 230 / 0.06) 0 1px, transparent 1px 3px),
-      linear-gradient(180deg, rgb(156 195 230 / 0.1), rgb(156 195 230 / 0.03));
-    border: 1px solid rgb(156 195 230 / 0.35);
+      repeating-linear-gradient(
+        0deg,
+        color-mix(in oklab, var(--data) 6%, transparent) 0 1px,
+        transparent 1px 3px
+      ),
+      linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--data) 10%, transparent),
+        color-mix(in oklab, var(--data) 3%, transparent)
+      );
+    border: 1px solid color-mix(in oklab, var(--data) 35%, transparent);
     border-radius: 3px;
     box-shadow:
-      0 0 1.5rem rgb(156 195 230 / 0.18),
-      inset 0 0 1.5rem rgb(156 195 230 / 0.08);
-    text-shadow: 0 0 0.5rem rgb(156 195 230 / 0.55);
-    opacity: calc(0.25 + 0.75 * var(--boot));
-    clip-path: inset(calc((1 - var(--boot)) * 50%) 0);
+      0 0 1.5rem var(--glow),
+      inset 0 0 1.5rem color-mix(in oklab, var(--data) 8%, transparent);
+    text-shadow: 0 0 0.5rem color-mix(in oklab, var(--data) 55%, transparent);
     user-select: none;
+    animation: boot 0.9s var(--ease-out) both;
+  }
+  /* Powering up: the sheet opens from its middle line and brightens. */
+  @keyframes boot {
+    from {
+      opacity: 0.25;
+      clip-path: inset(50% 0);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0 0);
+    }
   }
   .head {
     margin: 0 0 0.6rem;
     text-transform: uppercase;
-    color: #9cc3e6;
+    color: var(--data);
   }
   ol {
     list-style: none;
@@ -199,23 +230,21 @@
   }
   a:focus-visible,
   a.lit {
-    background: rgb(156 195 230 / 0.16);
+    background: color-mix(in oklab, var(--data) 16%, transparent);
     color: #fff;
   }
-  .kind {
-    color: #8fb3d6;
+  .kind,
+  .foot {
+    color: color-mix(in oklab, var(--data) 85%, black);
     text-transform: uppercase;
   }
   .foot {
     display: inline-block;
     padding: 0.2rem 0.4rem;
-    color: #8fb3d6;
-    text-transform: uppercase;
   }
   @media (prefers-reduced-motion: reduce) {
     .holo {
-      opacity: 1;
-      clip-path: none;
+      animation: none;
     }
   }
 </style>

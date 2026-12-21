@@ -1,7 +1,18 @@
+<script module lang="ts">
+  /**
+   * How strongly the head answers the camera's movement (per scene unit of
+   * camera travel), tuned for the cabin's head-sway rig.
+   */
+  export const CABIN_RESPONSE = 9;
+</script>
+
 <script lang="ts">
+  // The first mate as a vinyl bobblehead on the desk: the head springs on its
+  // coil when the camera moves and when it is tapped.
   import { T, useTask, useThrelte } from '@threlte/core';
-  import { interactivity } from '@threlte/extras';
-  import { onDestroy, untrack } from 'svelte';
+  import { useCursor } from '@threlte/extras';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import { onDestroy } from 'svelte';
   import {
     CanvasTexture,
     CatmullRomCurve3,
@@ -16,17 +27,12 @@
     Vector3
   } from 'three';
   import { cabin } from '$lib/theme/tokens';
-  import { FIGURINE_HEIGHT } from './layout';
+  import { BOBBLEHEAD_SCALE, FIGURINE_HEIGHT } from './layout';
 
-  let { standalone = false }: { standalone?: boolean } = $props();
-  // World supplies the event context everywhere except the lab.
-  const inLab = untrack(() => standalone);
-  if (inLab) interactivity();
-  // OrbitControls traverses a much larger radius than the cabin camera.
-  const response = inLab ? 0.55 : 9;
+  let { response = CABIN_RESPONSE }: { response?: number } = $props();
   const { camera } = useThrelte();
+  const cursor = useCursor();
   const pivot = new Group();
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const previous = new Vector3();
   let initialized = false;
   let nod = 0,
@@ -40,7 +46,9 @@
   const TAP_KICK_GENTLE = 0.21;
   function tap(event: { stopPropagation(): void }) {
     event.stopPropagation();
-    const kick = reduced.matches ? TAP_KICK_GENTLE : TAP_KICK * (0.75 + 0.25 * Math.random());
+    const kick = prefersReducedMotion.current
+      ? TAP_KICK_GENTLE
+      : TAP_KICK * (0.75 + 0.25 * Math.random());
     const heading = Math.random() * Math.PI * 2;
     pitchRate += kick * Math.cos(heading);
     rollRate += kick * Math.sin(heading);
@@ -48,7 +56,7 @@
 
   useTask((dt) => {
     const pos = camera.current.position;
-    const gentle = reduced.matches;
+    const gentle = prefersReducedMotion.current;
     // Integrate a velocity-dependent force over the camera displacement.
     if (initialized && !gentle) {
       pitchRate += response * (previous.z - pos.z + pos.y - previous.y);
@@ -195,7 +203,12 @@
   onDestroy(() => label.dispose());
 </script>
 
-<T.Group scale={FIGURINE_HEIGHT} onclick={tap}>
+<T.Group
+  scale={FIGURINE_HEIGHT * BOBBLEHEAD_SCALE}
+  onclick={tap}
+  onpointerenter={cursor.onPointerEnter}
+  onpointerleave={cursor.onPointerLeave}
+>
   <T.Mesh rotation.x={-Math.PI / 2} position.y={0.006}>
     <T.ExtrudeGeometry
       args={[plate, { depth: 0.046, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2 }]}

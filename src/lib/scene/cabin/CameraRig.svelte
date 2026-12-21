@@ -2,6 +2,7 @@
   // The viewer's head: rests looking out, settles toward the arm's scan when an
   // entry is selected, and drifts a little with the pointer for depth.
   import { T, useTask, useThrelte } from '@threlte/core';
+  import { prefersReducedMotion } from 'svelte/motion';
   import { PerspectiveCamera, Vector3 } from 'three';
   import { CAMERA_FOV, fovForAspect } from '../layout';
   import { CAMERA_IDLE, CAMERA_SCAN } from './layout';
@@ -13,7 +14,6 @@
 
   const target = CAMERA_IDLE.target.clone();
   const pointer = { x: 0, y: 0 };
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const want = new Vector3();
   const look = new Vector3();
 
@@ -31,6 +31,7 @@
       camera.updateProjectionMatrix();
     }
     const pose = focused ? CAMERA_SCAN : CAMERA_IDLE;
+    const reduced = prefersReducedMotion.current;
     const ease = reduced ? 1 : 1 - Math.exp(-dt * 3.2);
     const sway = reduced || focused ? 0 : 1;
     want.copy(pose.position).add(look.set(pointer.x * 0.06 * sway, -pointer.y * 0.04 * sway, 0));

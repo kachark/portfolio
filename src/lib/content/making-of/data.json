@@ -9,17 +9,13 @@
     {
       "name": "planet",
       "tool": "Codex",
-      "work": [
-        "Procedural seeded planet + atmosphere + framing"
-      ],
+      "work": ["Procedural seeded planet + atmosphere + framing"],
       "scale": "~1.0M tokens"
     },
     {
       "name": "models",
       "tool": "Antigravity",
-      "work": [
-        "Satellite and stealth vehicle built in code"
-      ],
+      "work": ["Satellite and stealth vehicle built in code"],
       "scale": "~190 steps"
     },
     {
@@ -34,17 +30,13 @@
     {
       "name": "arm",
       "tool": "Codex",
-      "work": [
-        "Robotic arm + display panel"
-      ],
+      "work": ["Robotic arm + display panel"],
       "scale": "~1.8M tokens"
     },
     {
       "name": "desk",
       "tool": "Antigravity",
-      "work": [
-        "Guitar figurine + polaroids"
-      ],
+      "work": ["Guitar figurine + polaroids"],
       "scale": "~100 steps"
     },
     {
@@ -59,9 +51,7 @@
     {
       "name": "poodle",
       "tool": "Codex",
-      "work": [
-        "Lost poodle in a space suit"
-      ],
+      "work": ["Lost poodle in a space suit"],
       "scale": "~1.1M tokens"
     },
     {
@@ -86,17 +76,13 @@
     {
       "name": "review",
       "tool": "Claude Code",
-      "work": [
-        "Read-only code and craft review of the redesign"
-      ],
+      "work": ["Read-only code and craft review of the redesign"],
       "scale": "n/a"
     },
     {
       "name": "polish",
       "tool": "Claude Code",
-      "work": [
-        "Review fixes + open-entry composition"
-      ],
+      "work": ["Review fixes + open-entry composition"],
       "scale": "<100k tokens"
     }
   ],

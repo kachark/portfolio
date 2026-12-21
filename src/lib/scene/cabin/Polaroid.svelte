@@ -1,7 +1,8 @@
 <script lang="ts">
   // Instant-photo card taped to the inside of the cabin window.
   // Contract: props `photo?: string` (image URL; none -> blank faintly toned card),
-  // `label: string`, optional `hovered?: boolean` and `atmosphere?: string`.
+  // `label: string`, optional `tape?: TapeStyle`, `hovered?: boolean` and
+  // `atmosphere?: string`.
   // Renders a card of POLAROID_SIZE centred at the origin in the XY plane,
   // facing +Z (the cabin side), with translucent tape and gentle curl/warp.
   // Backlit by the planet through the glass. No position/tilt of its own.
@@ -15,16 +16,19 @@
     PlaneGeometry,
     SRGBColorSpace
   } from 'three';
-  import { POLAROID_SIZE } from './layout';
+  import { onDestroy } from 'svelte';
+  import { POLAROID_SIZE, type TapeStyle } from './layout';
 
   let {
     photo,
     label,
+    tape = 'centre',
     hovered = false,
     atmosphere = '#8fb6e8'
   }: {
     photo?: string;
     label: string;
+    tape?: TapeStyle;
     hovered?: boolean;
     atmosphere?: string;
   } = $props();
@@ -304,13 +308,9 @@
   const backGeo = $derived(buildWarpedCardGeometry(-0.002, seed));
   const tapeTex = $derived(createTapeTexture(seed));
 
-  // Tape arrangement: alternate nicely between 1 centered strip and 2 angled corner strips
+  // Tape arrangement: one centred strip, or two angled corner strips.
   const tapeStrips = $derived.by(() => {
-    const useTwoCorners =
-      label === 'London' ||
-      label === 'New York' ||
-      (label !== 'Switzerland' && label !== 'Boston' && seed < 0.5);
-    if (!useTwoCorners) {
+    if (tape === 'centre') {
       return [
         {
           pos: [(seed - 0.5) * 0.025, H * 0.5 - 0.008, 0.0022] as [number, number, number],
@@ -390,11 +390,9 @@
     };
   });
 
-  $effect(() => {
-    return () => {
-      colorTex.dispose();
-      emissiveTex.dispose();
-    };
+  onDestroy(() => {
+    colorTex.dispose();
+    emissiveTex.dispose();
   });
 
   // Warm off-white paper tinted subtly by the planet atmosphere behind the glass

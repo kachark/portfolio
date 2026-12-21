@@ -14,7 +14,7 @@ import {
 import { prefersReducedMotion } from 'svelte/motion';
 import { fleetColor } from './fleetColor';
 import { NOZZLE, lensGeometry, podGeometry } from './pod';
-import { propagate, sub, type Vec3 } from './cw';
+import { propagate, zeroState, type Vec3 } from './cw';
 import { COUNT, N, transferOf, type Plan, type Target } from './scenario';
 
 export const BURN = 0.55;
@@ -80,6 +80,11 @@ export function createFleet() {
 
   const pose = new Object3D();
   const turn = new Object3D();
+  // Per-frame scratch, so place() allocates nothing.
+  const scratch = zeroState();
+  const offset: Vec3 = [0, 0, 0];
+  const departure = zeroState();
+  const depart = (r: Vec3, v: Vec3) => ((departure.r = r), (departure.v = v), departure);
   const setHeading = (obj: Object3D, [radial, along, z]: Vec3) =>
     obj.rotation.set(
       0,
@@ -109,8 +114,9 @@ export function createFleet() {
       // Sight the assigned slot first, then point along the actual impulse.
       pose.rotation.set(0, sway, sway);
       if (since > -ACQUIRE) {
-        const aim = targets[p.match[i]](p.tAssign + agent.transfer).r;
-        setHeading(turn, sub(aim, position));
+        const aim = targets[p.match[i]](p.tAssign + agent.transfer, scratch).r;
+        for (let k = 0; k < 3; k++) offset[k] = aim[k] - position[k];
+        setHeading(turn, offset);
         pose.quaternion.slerp(turn.quaternion, MathUtils.smoothstep(since, -ACQUIRE, -ALIGN));
         setHeading(turn, x.dv1);
         pose.quaternion.slerp(turn.quaternion, MathUtils.smoothstep(since, -ALIGN, 0));
@@ -118,8 +124,8 @@ export function createFleet() {
     } else {
       const velocity =
         arrival < 0
-          ? propagate({ r: p.depart[i].r, v: x.v0 }, N, since).v
-          : targets[p.match[i]](time).v;
+          ? propagate(depart(p.depart[i].r, x.v0), N, since, scratch).v
+          : targets[p.match[i]](time, scratch).v;
       setHeading(pose, velocity);
       setHeading(turn, x.dv1);
       pose.quaternion.slerp(turn.quaternion, 1 - MathUtils.smoothstep(since, BURN, BURN + ALIGN));

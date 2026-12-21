@@ -1,6 +1,6 @@
 import Poodle from './Poodle.svelte';
 import type { Component } from 'svelte';
-import type { ObjectId } from '$lib/content/types';
+import type { DriftingEntry, Entry, ObjectId } from '$lib/content/types';
 import Placeholder from './Placeholder.svelte';
 import Satellite from './Satellite.svelte';
 import Swarm from './Swarm.svelte';
@@ -12,8 +12,11 @@ export interface ObjectSpec {
   radius: number;
   /** Tumble multiplier; 0 keeps the object facing the camera. Default 1. */
   spin?: number;
-  /** 'drift' (default) tumbles across the view; 'flight' flies purposeful routes. */
-  motion?: 'drift' | 'flight';
+  /**
+   * 'drift' (default) tumbles across the view; 'flight' flies purposeful
+   * routes; 'orbit' circles the planet on a fresh orbit each pass.
+   */
+  motion?: 'drift' | 'flight' | 'orbit';
   /**
    * Depth band [near, far] (negative z) for drifting. Objects without
    * physical size cues (points of light) belong behind the solid ones, or
@@ -27,7 +30,10 @@ export interface ObjectSpec {
 export const objects: Record<ObjectId, ObjectSpec> = {
   satellite: { component: Satellite, radius: 1.45 },
   vehicle: { component: Vehicle, radius: 1.25, motion: 'flight' },
-  swarm: { component: Swarm, radius: 2.5, spin: 0, depth: [-17, -22] },
+  swarm: { component: Swarm, radius: 2.5, spin: 0, motion: 'orbit' },
   humanoid: { component: Placeholder, radius: 1 },
   poodle: { component: Poodle, radius: 1, spin: 0.035 }
 };
+
+export const isObjectId = (id: string | null): id is ObjectId => id !== null && id in objects;
+export const isDrifting = (entry: Entry): entry is DriftingEntry => isObjectId(entry.object);

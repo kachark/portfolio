@@ -1,38 +1,40 @@
 <script lang="ts">
   // The scan above the arm's projector: the selected object's own component
   // rendered again as a hologram (Fresnel edge, scanlines, a slow sweep, a
-  // faint wireframe), turning slowly, with a few callouts. For the swarm the
-  // scan is its tactical plot instead.
+  // faint wireframe), turning slowly, with a few callouts. The swarm projects
+  // its emblem (its tactical plot is in the reading panel).
   import { T, useTask } from '@threlte/core';
   import { HTML } from '@threlte/extras';
   import type { Component } from 'svelte';
   import { Group } from 'three';
-  import type { Entry, ObjectId } from '$lib/content/types';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import type { Entry } from '$lib/content/types';
   import Figurine from '../cabin/Figurine.svelte';
   import Polaroid from '../cabin/Polaroid.svelte';
   import { SCAN_RADIUS } from '../cabin/layout';
-  import { objects } from '../objects/registry';
-  import { isolatePointer } from '../cabin/isolate';
+  import { isObjectId, objects } from '../objects/registry';
   import { markScan } from './context';
   import { hologram } from './holo';
   import { selection } from './selection.svelte';
-  import TacticalPlot from './TacticalPlot.svelte';
+  import SwarmGlyph from './SwarmGlyph.svelte';
 
   let { entry, color }: { entry: Entry; color: string } = $props();
 
   markScan();
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // What to project, how big it is, and where its centre sits.
-  const model = $derived.by((): { component: Component; radius: number; lift: number } => {
+  // What to project (null: a polaroid, which takes props), how big it is,
+  // and where its centre sits.
+  const model = $derived.by((): { component: Component | null; radius: number; lift: number } => {
+    if (entry.object === 'swarm') return { component: SwarmGlyph, radius: 1.1, lift: 0 };
+    if (isObjectId(entry.object)) {
+      const spec = objects[entry.object];
+      return { component: spec.component, radius: spec.radius, lift: 0 };
+    }
     if (entry.object === 'figurine') return { component: Figurine, radius: 0.24, lift: -0.21 };
-    if (entry.object === 'polaroids') return { component: Figurine, radius: 0.26, lift: 0 };
-    const spec = objects[entry.object as ObjectId];
-    return { component: spec.component, radius: spec.radius, lift: 0 };
+    return { component: null, radius: 0.26, lift: 0 };
   });
-  const isPlot = $derived(entry.object === 'swarm');
 
-  const holo = $derived(hologram(color, SCAN_RADIUS, reduced));
+  const holo = $derived(hologram(color, SCAN_RADIUS, prefersReducedMotion.current));
   $effect(() => {
     const made = holo;
     return () => made.dispose();
@@ -47,7 +49,7 @@
     holo.apply(inner);
   });
 
-  const outside = $derived(entry.object in objects);
+  const outside = $derived(isObjectId(entry.object));
   const callouts = $derived(
     [
       `Class · ${entry.kind}`,
@@ -61,32 +63,28 @@
   );
 </script>
 
-{#if isPlot}
-  <HTML center position={[-0.05, 0.02, 0]} pointerEvents="auto">
-    <div {@attach isolatePointer}><TacticalPlot {color} /></div>
-  </HTML>
-{:else}
-  <T is={turn}>
-    <T
-      is={inner}
-      scale={SCAN_RADIUS / model.radius}
-      position.y={model.lift * (SCAN_RADIUS / model.radius)}
-    >
-      {#if entry.object === 'polaroids'}<Polaroid label="" />{:else}<model.component />{/if}
-    </T>
+<T is={turn}>
+  <T
+    is={inner}
+    scale={SCAN_RADIUS / model.radius}
+    position.y={model.lift * (SCAN_RADIUS / model.radius)}
+  >
+    {#if model.component}<model.component />{:else}<Polaroid label="" />{/if}
   </T>
-  {#each callouts as text, i (i)}
-    <HTML position={[SCAN_RADIUS * 0.82, SCAN_RADIUS * (0.7 - i * 0.62), 0]} pointerEvents="none">
-      <p class="callout" style:--data={color}>{text}</p>
-    </HTML>
-  {/each}
-{/if}
+</T>
+<!-- Callouts lead off to the left: the reading panel stands on the right. -->
+{#each callouts as text, i (i)}
+  <HTML position={[-SCAN_RADIUS * 0.82, SCAN_RADIUS * (0.7 - i * 0.62), 0]} pointerEvents="none">
+    <p class="callout" style:--data={color}>{text}</p>
+  </HTML>
+{/each}
 
 <style>
   .callout {
     margin: 0;
-    transform: translateY(-50%);
+    transform: translate(-100%, -50%);
     display: flex;
+    flex-direction: row-reverse;
     align-items: center;
     gap: 0.4rem;
     white-space: nowrap;

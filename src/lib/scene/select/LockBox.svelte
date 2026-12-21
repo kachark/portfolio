@@ -23,8 +23,8 @@
   } = $props();
 
   const { camera, size } = useThrelte();
-  const PAD = 8; // px between the model and the brackets
-  const MIN = 34; // px, smallest box
+  const PAD = 10; // px between the model and the brackets
+  const MIN = 44; // px, smallest box
 
   // Model bounds in the root's frame. Rigid models are measured once at lock;
   // instanced fleets (the swarm's craft) move inside the root, so they are
@@ -33,6 +33,8 @@
   const toRoot = new Matrix4();
   const part = new Matrix4();
   const bounds = new Box3();
+  const origin = new Vector3();
+  const fallbackSize = new Vector3();
   /** Measure the model; true if it holds instanced parts (bounds that move). */
   function measure(): boolean {
     let instanced = false;
@@ -53,8 +55,7 @@
       if (!box || box.isEmpty()) return;
       local.union(bounds.copy(box).applyMatrix4(part.multiplyMatrices(toRoot, o.matrixWorld)));
     });
-    if (local.isEmpty())
-      local.setFromCenterAndSize(new Vector3(), new Vector3().setScalar(radius * 1.4));
+    if (local.isEmpty()) local.setFromCenterAndSize(origin, fallbackSize.setScalar(radius * 1.4));
     return instanced;
   }
   const fleet = measure();
@@ -70,8 +71,9 @@
     const cam = camera.current;
     const { width, height } = size.current;
     root.getWorldPosition(centre);
-    range = centre.distanceTo(cam.position);
-    selection.range = Math.round(range * 10) / 10;
+    // Ranges in tenths, so the readout only updates when its digits change.
+    const tenths = Math.round(centre.distanceTo(cam.position) * 10) / 10;
+    if (tenths !== range) range = selection.range = tenths;
     centre.project(cam);
     let x0 = Infinity,
       y0 = Infinity,
@@ -130,7 +132,8 @@
 
 <style>
   .lock {
-    --arm: clamp(7px, 22%, 16px);
+    --arm: clamp(10px, 24%, 22px);
+    --stroke: 2.5px;
     position: absolute;
     visibility: hidden;
     animation: lock 0.62s steps(1, end) both;
@@ -143,42 +146,47 @@
     width: var(--arm);
     height: var(--arm);
     border: 0 solid var(--c);
-    filter: drop-shadow(0 0 3px color-mix(in oklab, var(--c) 60%, transparent));
+    /* A dark keyline under the glow keeps the brackets legible on the lit limb. */
+    filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.9))
+      drop-shadow(0 0 4px color-mix(in oklab, var(--c) 55%, transparent));
   }
   .tl {
     left: 0;
     top: 0;
-    border-width: 1.5px 0 0 1.5px;
+    border-width: var(--stroke) 0 0 var(--stroke);
   }
   .tr {
     right: 0;
     top: 0;
-    border-width: 1.5px 1.5px 0 0;
+    border-width: var(--stroke) var(--stroke) 0 0;
   }
   .bl {
     left: 0;
     bottom: 0;
-    border-width: 0 0 1.5px 1.5px;
+    border-width: 0 0 var(--stroke) var(--stroke);
   }
   .br {
     right: 0;
     bottom: 0;
-    border-width: 0 1.5px 1.5px 0;
+    border-width: 0 var(--stroke) var(--stroke) 0;
   }
   p {
     position: absolute;
-    bottom: calc(100% + 6px);
+    bottom: calc(100% + 8px);
     left: 0;
     margin: 0;
     white-space: nowrap;
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.12em;
-    padding: 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    padding: 0.3rem 0.5rem;
     color: var(--c);
-    background: rgb(0 0 0 / 0.62);
-    border-left: 1.5px solid var(--c);
+    background: rgb(0 0 0 / 0.78);
+    border-left: var(--stroke) solid var(--c);
     font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: subpixel-antialiased;
   }
   /* Two blinks, then hold. */
   @keyframes lock {

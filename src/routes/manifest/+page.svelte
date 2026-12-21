@@ -18,8 +18,12 @@
     </p>
     <nav class="label">
       <a href={resolve('/')}>Board the ship →</a>
-      <a href="https://github.com/kachark">GitHub</a>
-      <a href="https://www.linkedin.com/in/koray-kachar/">LinkedIn</a>
+      <a href="https://github.com/kachark" target="_blank" rel="noopener noreferrer">
+        GitHub<span class="visually-hidden"> (opens in a new tab)</span>
+      </a>
+      <a href="https://www.linkedin.com/in/koray-kachar/" target="_blank" rel="noopener noreferrer">
+        LinkedIn<span class="visually-hidden"> (opens in a new tab)</span>
+      </a>
     </nav>
   </header>
 

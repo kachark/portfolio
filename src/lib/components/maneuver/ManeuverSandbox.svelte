@@ -434,7 +434,7 @@
   }
   .stroke {
     fill: none;
-    stroke: var(--accent-cool);
+    stroke: var(--data);
     stroke-opacity: 0.18;
     stroke-width: 1.5;
     stroke-linecap: round;
@@ -443,7 +443,7 @@
   }
   .slot {
     fill: none;
-    stroke: var(--accent-cool);
+    stroke: var(--data);
     stroke-width: 1.25;
     vector-effect: non-scaling-stroke;
   }
@@ -577,7 +577,7 @@
   .k-slot {
     width: 0.55rem;
     height: 0.55rem;
-    border: 1px solid var(--accent-cool);
+    border: 1px solid var(--data);
   }
   .scenario {
     display: inline-block;

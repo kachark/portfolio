@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Everything inside the ship: hull and desk, the hologram manifest, the
+  // Everything inside the ship: hull, seat and dash, the hologram manifest, the
   // figurine, the polaroids on the glass, and the arm with its projector: the
   // selected entry's scan stands on it.
   import { T } from '@threlte/core';
@@ -9,6 +9,8 @@
   import { dataColor } from '$lib/theme/tokens';
   import { ship } from '../hover.svelte';
   import Scan from '../select/Scan.svelte';
+  import Chair from './Chair.svelte';
+  import Dash from './Dash.svelte';
   import Arm from './Arm.svelte';
   import Bobblehead from './Bobblehead.svelte';
   import Figurine from './Figurine.svelte';
@@ -19,12 +21,14 @@
   import { BOBBLEHEAD_POSITION, FIGURINE_POSITION, MUG_POSITION, POLAROIDS } from './layout';
 
   let {
+    designation,
     entries,
     atmosphere,
     kind,
     selected,
     onselect
   }: {
+    designation: string;
     entries: Entry[];
     atmosphere: string;
     kind: PlanetKind;
@@ -57,6 +61,8 @@
 </script>
 
 <Hull {atmosphere} />
+<Chair />
+<Dash {designation} />
 <Hologram {entries} {color} {onselect} />
 
 <!-- Decoration only: not selectable. -->

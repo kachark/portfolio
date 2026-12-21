@@ -90,7 +90,7 @@ export const PROJECTOR_OPEN = {
   rotation: new Euler(0, -0.2, 0)
 };
 /** Radius of the scan (the hologram of the selected object) above the projector. */
-export const SCAN_RADIUS = 0.14;
+export const SCAN_RADIUS = 0.2;
 
 /**
  * Camera poses: looking out, and settled a touch toward the scan while

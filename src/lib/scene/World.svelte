@@ -11,6 +11,7 @@
   import Lights from './Lights.svelte';
   import Planet from './planet/Planet.svelte';
   import Starfield from './planet/Starfield.svelte';
+  import { provideFleetColor } from './objects/swarm/fleetColor';
   import type { PlanetParams } from './planet/params';
   import { selection } from './select/selection.svelte';
 
@@ -30,6 +31,7 @@
     panel?: Snippet;
   } = $props();
 
+  provideFleetColor(() => planet.kind);
   const interaction = interactivity();
   const { renderer } = useThrelte();
 

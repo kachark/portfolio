@@ -11,7 +11,7 @@
   import { DRIFT_FAR, DRIFT_NEAR, fovForAspect } from './layout';
   import { objects } from './objects/registry';
   import { selection } from './select/selection.svelte';
-  import { SwarmOrbit, swarmPath } from './objects/swarm/orbit';
+  import { type SwarmOrbit, type Limb, swarmPath } from './objects/swarm/orbit';
   import type { PlanetKind } from './planet/params';
   import { dataColor } from '$lib/theme/tokens';
 
@@ -108,12 +108,20 @@
     return routes[Math.floor(Math.random() * routes.length)]();
   }
 
+  let lastLimb: Limb | undefined;
+
+  function nextOrbit() {
+    const path = swarmPath(Math.random, lastLimb);
+    lastLimb = path.curve.limb;
+    return { ...path, stop: orbitStation(path.curve) };
+  }
+
   /**
    * A hail: in from off-screen to a station left of centre (the arm's scan
    * stands on the right), and on out the far side once released.
    */
   function hailPath(entry: Entry): Path {
-    if (entry.object === 'swarm') return { ...swarmPath(), stop: orbitStation() };
+    if (entry.object === 'swarm') return nextOrbit();
     const spec = specOf(entry);
     const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
     const route = new CurvePath<Vector3>();
@@ -148,8 +156,7 @@
    */
   const STATION_NDC = { x: -0.28, y: 0.22 };
   const ORBIT_SAMPLES = 64;
-  function orbitStation(): number {
-    const orbit = new SwarmOrbit();
+  function orbitStation(orbit: SwarmOrbit): number {
     const p = new Vector3();
     let best = 0.5;
     let bestErr = Infinity;
@@ -182,7 +189,7 @@
   const specOf = (entry: Entry) => objects[entry.object as ObjectId];
   const makePath = (entry: Entry) =>
     entry.object === 'swarm'
-      ? { ...swarmPath(), stop: orbitStation() }
+      ? nextOrbit()
       : specOf(entry).motion === 'flight'
         ? flightPath()
         : driftPath(specOf(entry).depth);

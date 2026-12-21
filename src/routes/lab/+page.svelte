@@ -1,5 +1,5 @@
 <script lang="ts">
-  // /lab?object=satellite | /lab?planet=1234 | /lab?item=bobblehead|figurine|polaroid|arm
+  // /lab?object=satellite | /lab?planet=1234 | /lab?item=mug|bobblehead|figurine|polaroid|arm
   // Inspect one object (orbit controls, real scene lights) or the planet.
   import { Canvas, T } from '@threlte/core';
   import { OrbitControls, Stars } from '@threlte/extras';
@@ -14,6 +14,7 @@
   import Arm from '$lib/scene/cabin/Arm.svelte';
   import Bobblehead from '$lib/scene/cabin/Bobblehead.svelte';
   import Figurine from '$lib/scene/cabin/Figurine.svelte';
+  import Mug from '$lib/scene/cabin/Mug.svelte';
   import Polaroid from '$lib/scene/cabin/Polaroid.svelte';
   import { ARM_BASE, FIGURINE_HEIGHT } from '$lib/scene/cabin/layout';
 
@@ -28,7 +29,7 @@
 <div class="lab">
   <nav class="label">
     {#each Object.keys(objects) as id (id)}<a href="{resolve('/lab')}?object={id}">{id}</a>{/each}
-    {#each ['bobblehead', 'figurine', 'polaroid', 'arm'] as id (id)}<a href="{resolve('/lab')}?item={id}">
+    {#each ['mug', 'bobblehead', 'figurine', 'polaroid', 'arm'] as id (id)}<a href="{resolve('/lab')}?item={id}">
         {id}
       </a>{/each}
     {#if item === 'arm'}<button onclick={() => (armOpen = !armOpen)}>toggle arm</button>{/if}
@@ -43,6 +44,11 @@
     <Stars radius={400} depth={200} count={2000} factor={6} saturation={0} fade />
     {#if planetSeed}<Planet params={planet} />{/if}
     {#if spec}<spec.component />{/if}
+    {#if item === 'mug'}
+      <T.Group scale={6} position.y={-1.28} rotation.y={-0.22}>
+        <Mug />
+      </T.Group>
+    {/if}
     {#if item === 'bobblehead'}
       <T.Group scale={2.46 / FIGURINE_HEIGHT} position.y={-1.39}>
         <Bobblehead standalone />

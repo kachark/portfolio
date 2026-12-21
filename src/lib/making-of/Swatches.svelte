@@ -25,7 +25,7 @@
 
   <ul class="data" aria-label="Data colour per planet type">
     {#each PLANET_KINDS as k (k)}
-      <li class:current={k === kind} aria-current={k === kind ? 'true' : undefined}>
+      <li class={{ current: k === kind }} aria-current={k === kind ? 'true' : undefined}>
         <span class="chip" style:background={dataColor[k]}></span>
         <span class="name">{k.replace('-', ' ')}</span>
         <span class="note">{design.dataNotes[k]}</span>
@@ -46,8 +46,7 @@
     padding: 0;
     display: grid;
     gap: 1px;
-    background: var(--seam);
-    border: 1px solid var(--seam);
+    padding: 1px;
   }
   .room {
     grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
@@ -61,6 +60,7 @@
     gap: 0 var(--space-2);
     padding: var(--space-3);
     background: var(--soot);
+    outline: 1px solid var(--seam);
     font-size: var(--step--1);
   }
   .chip {

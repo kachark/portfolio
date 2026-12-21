@@ -12,7 +12,7 @@
   }: { tag?: 'div' | 'li' | 'article'; accent?: boolean; children: Snippet } = $props();
 </script>
 
-<svelte:element this={tag} class="chamfer" class:accent>
+<svelte:element this={tag} class={['chamfer', { accent }]}>
   <div class="inner">{@render children()}</div>
 </svelte:element>
 

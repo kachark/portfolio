@@ -21,7 +21,7 @@
   // A step is current while it crosses a thin band through the middle of the
   // viewport; one observer serves every step.
   const BAND = '-45% 0px -45% 0px';
-  const ids = new Map<Element, LayerId>();
+  const ids = new WeakMap<Element, LayerId>();
   let observer: IntersectionObserver | undefined;
   const watch =
     (id: LayerId): Attachment<HTMLElement> =>
@@ -41,13 +41,12 @@
     };
 </script>
 
-<div class="exploded" class:collapsed class:live={active !== null}>
+<div class={['exploded', { collapsed, live: active !== null }]}>
   <div class="stage" aria-hidden="true">
     <div class="stack">
       {#each plates as plate, i (plate.id)}
         <div
-          class="plate"
-          class:lit={active === plate.id}
+          class={['plate', { lit: active === plate.id }]}
           style:--i={i - (plates.length - 1) / 2}
         >
           <Plate layer={plate.id} />
@@ -59,7 +58,7 @@
 
   <ol class="steps">
     {#each layers as layer (layer.id)}
-      <li class="step" class:current={active === layer.id} {@attach watch(layer.id)}>
+      <li class={['step', { current: active === layer.id }]} {@attach watch(layer.id)}>
         <h3><span class="label">{layer.code}</span> {layer.name}</h3>
         {#each layer.body as p, i (i)}<p>{p}</p>{/each}
       </li>
@@ -78,6 +77,7 @@
   .exploded {
     --explode: 1;
     --gap: 4.2rem;
+    --shrink: 0.2;
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: var(--space-6);
@@ -101,7 +101,7 @@
     aspect-ratio: 16 / 10;
     transform-style: preserve-3d;
     transform: rotateX(calc(var(--explode) * 58deg)) rotateZ(calc(var(--explode) * -30deg))
-      scale(calc(1 - var(--explode) * 0.2));
+      scale(calc(1 - var(--explode) * var(--shrink)));
   }
   .plate {
     position: absolute;
@@ -114,7 +114,7 @@
       outline-color 500ms var(--ease-out);
   }
   .live:not(.collapsed) .plate:not(.lit) {
-    opacity: 0.32;
+    opacity: 0.45;
   }
   .plate.lit {
     outline-color: var(--data);
@@ -184,7 +184,8 @@
     .exploded {
       grid-template-columns: 1fr;
       gap: 0;
-      --gap: 1.9rem;
+      --gap: 2.1rem;
+      --shrink: 0.04;
     }
     .stage {
       top: 0;

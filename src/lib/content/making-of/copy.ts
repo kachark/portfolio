@@ -223,8 +223,7 @@ export interface Round {
 export const rounds = {
   label: 'Round by round',
   title: 'What I asked for, and what changed',
-  intro:
-    'The scene is the sum of many small notes. These are mine, and what each one changed.',
+  intro: 'The scene is the sum of many small notes. These are mine, and what each one changed.',
   items: [
     {
       said: 'make it more space-like… fly a path rather than tumble',

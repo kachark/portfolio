@@ -48,6 +48,7 @@
       y: PLANET.cy - 66 + x * Math.sin(k) + y * Math.cos(k)
     };
   };
+  const craft = SWARM.map(onOrbit);
 </script>
 
 <svg viewBox="0 0 160 100" aria-hidden="true" focusable="false">
@@ -88,12 +89,23 @@
       stroke-dasharray="1.2 1.6"
       opacity="0.7"
     />
-    {#each SWARM as t (t)}
-      {@const p = onOrbit(t)}
-      <circle cx={p.x} cy={p.y} r="1.1" fill="var(--hull)" stroke="var(--sodium)" stroke-width="0.3" />
+    {#each craft as p, i (i)}
+      <circle
+        cx={p.x}
+        cy={p.y}
+        r="1.1"
+        fill="var(--hull)"
+        stroke="var(--sodium)"
+        stroke-width="0.3"
+      />
     {/each}
     <!-- Satellite: bus and two panels, sun-rimmed. -->
-    <g transform="translate(116 27) rotate(-14)" fill="var(--hull)" stroke="var(--rim)" stroke-width="0.35">
+    <g
+      transform="translate(116 27) rotate(-14)"
+      fill="var(--hull)"
+      stroke="var(--rim)"
+      stroke-width="0.35"
+    >
       <rect x="-3" y="-2.2" width="6" height="4.4" />
       <rect x="-15" y="-1.6" width="10" height="3.2" />
       <rect x="5" y="-1.6" width="10" height="3.2" />
@@ -107,7 +119,12 @@
       stroke-dasharray="0.8 1.4"
       opacity="0.5"
     />
-    <path d="M84 18 l-6 -2.2 l1.6 2.2 l-1.6 2.2 z" fill="var(--hull)" stroke="var(--rim)" stroke-width="0.35" />
+    <path
+      d="M84 18 l-6 -2.2 l1.6 2.2 l-1.6 2.2 z"
+      fill="var(--hull)"
+      stroke="var(--rim)"
+      stroke-width="0.35"
+    />
     <!-- The poodle, small and far, adrift. -->
     <circle cx="136" cy="52" r="1.6" fill="var(--hull)" stroke="var(--rim)" stroke-width="0.3" />
   {:else if layer === 'cabin'}
@@ -123,7 +140,15 @@
     <rect x="0" y="78" width="160" height="22" fill="var(--walnut)" />
     <line x1="0" y1="78" x2="160" y2="78" stroke="var(--brass)" stroke-width="0.4" opacity="0.7" />
     {#each [12, 20, 136, 144] as x, i (x)}
-      <rect x={x} y={9 + (i % 2) * 3} width="6" height="7" fill="var(--parchment)" opacity="0.85" transform="rotate({i % 2 ? 6 : -5} {x + 3} 12)" />
+      <rect
+        {x}
+        y={9 + (i % 2) * 3}
+        width="6"
+        height="7"
+        fill="var(--parchment)"
+        opacity="0.85"
+        transform="rotate({i % 2 ? 6 : -5} {x + 3} 12)"
+      />
     {/each}
     <rect x="128" y="66" width="3" height="12" fill="var(--cognac)" />
     <circle cx="142" cy="73" r="2.4" fill="var(--signal)" opacity="0.85" />
@@ -144,7 +169,15 @@
       {/each}
     </g>
     <circle cx="96" cy="62" r="7" fill="none" stroke="var(--data)" stroke-width="0.35" />
-    <circle cx="96" cy="62" r="3.5" fill="none" stroke="var(--data)" stroke-width="0.25" opacity="0.6" />
+    <circle
+      cx="96"
+      cy="62"
+      r="3.5"
+      fill="none"
+      stroke="var(--data)"
+      stroke-width="0.25"
+      opacity="0.6"
+    />
   {/if}
 </svg>
 

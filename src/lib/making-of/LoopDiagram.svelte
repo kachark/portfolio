@@ -30,31 +30,62 @@
 <figure class="loop">
   <svg viewBox="0 0 {W} 250" aria-hidden="true" focusable="false">
     <defs>
-      <marker id="loop-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <marker
+        id="loop-arrow"
+        viewBox="0 0 8 8"
+        refX="7"
+        refY="4"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto-start-reverse"
+      >
         <path d="M0 0 L8 4 L0 8 z" fill="var(--ash)" />
       </marker>
     </defs>
 
     <!-- Main row: me → lead → briefs → agents → review → merge. -->
     {#each main.slice(0, -1) as s, i (s.code)}
-      <line class="edge" x1={xOf(i) + half} y1={ROW} x2={xOf(i + 1) - half - 2} y2={ROW} marker-end="url(#loop-arrow)" />
+      <line
+        class="edge"
+        x1={xOf(i) + half}
+        y1={ROW}
+        x2={xOf(i + 1) - half - 2}
+        y2={ROW}
+        marker-end="url(#loop-arrow)"
+      />
     {/each}
 
     <!-- Agents and the lead both read and write the shared database. -->
     {#if db}
-      <line class="edge data" x1={agentsX} y1={ROW - NODE.h / 2 - 2} x2={agentsX} y2={DB_ROW + NODE.h / 2 + 2} marker-start="url(#loop-arrow)" marker-end="url(#loop-arrow)" />
-      <path class="edge data dashed" d="M{leadX} {ROW - NODE.h / 2} V{DB_ROW} H{agentsX - half - 2}" marker-end="url(#loop-arrow)" />
+      <line
+        class="edge data"
+        x1={agentsX}
+        y1={ROW - NODE.h / 2 - 2}
+        x2={agentsX}
+        y2={DB_ROW + NODE.h / 2 + 2}
+        marker-start="url(#loop-arrow)"
+        marker-end="url(#loop-arrow)"
+      />
+      <path
+        class="edge data dashed"
+        d="M{leadX} {ROW - NODE.h / 2} V{DB_ROW} H{agentsX - half - 2}"
+        marker-end="url(#loop-arrow)"
+      />
       <path class="node db" d={chamfer(agentsX, DB_ROW)} />
       <text class="code" x={agentsX} y={DB_ROW - 6}>{db.code}</text>
       <text class="name" x={agentsX} y={DB_ROW + 12}>{db.name}</text>
     {/if}
 
     <!-- The return: results go back to me, and my next note starts a round. -->
-    <path class="edge return" d="M{xOf(main.length - 1)} {ROW + NODE.h / 2} V{RETURN} H{xOf(0)} V{ROW + NODE.h / 2 + 2}" marker-end="url(#loop-arrow)" />
+    <path
+      class="edge return"
+      d="M{xOf(main.length - 1)} {ROW + NODE.h / 2} V{RETURN} H{xOf(0)} V{ROW + NODE.h / 2 + 2}"
+      marker-end="url(#loop-arrow)"
+    />
     <text class="back" x={W / 2} y={RETURN - 8}>{back}</text>
 
     {#each main as s, i (s.code)}
-      <path class="node" class:me={s.code === 'K'} d={chamfer(xOf(i), ROW)} />
+      <path class={['node', { me: s.code === 'K' }]} d={chamfer(xOf(i), ROW)} />
       <text class="code" x={xOf(i)} y={ROW - 6}>{s.code}</text>
       <text class="name" x={xOf(i)} y={ROW + 12}>{s.name}</text>
     {/each}

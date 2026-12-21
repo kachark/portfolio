@@ -10,7 +10,7 @@
   // DOM keeps focus, keyboard and screen readers, but takes no pointer input.
   import { T } from '@threlte/core';
   import { HTML, useCursor, type IntersectionEvent } from '@threlte/extras';
-  import { AdditiveBlending, DoubleSide } from 'three';
+  import { AdditiveBlending, Float32BufferAttribute, PlaneGeometry } from 'three';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { Entry } from '$lib/content/types';
@@ -30,8 +30,10 @@
     onselect: (slug: string) => void;
   } = $props();
 
-  const LIFT = 0.18; // top of the beam, where the sheet's bottom edge sits
-  const SCALE = 0.064;
+  const LENS_Y = 0.041;
+  const INBOARD = 0.018;
+  const LIFT = 0.19; // top of the beam, where the sheet's bottom edge sits
+  const SCALE = 0.062;
   const UNIT = SCALE * 0.025; // scene units per css px of the sheet (Threlte <HTML transform>)
   const cursor = useCursor();
 
@@ -39,6 +41,32 @@
   let w = $state(0);
   let h = $state(0);
   let pointed = $state<string | null>(null);
+
+  // A fan of light in the plane of the projection. Its top spans the
+  // measured sheet, while the lower edge stays centred on the lens.
+  function projection(width: number) {
+    const lensRadius = 0.055;
+    const columns = 96;
+    const geometry = new PlaneGeometry(1, 1, columns, 1);
+    const positions = geometry.getAttribute('position');
+    const rgba = [];
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i) * 2;
+      const top = positions.getY(i) > 0;
+      positions.setXYZ(i, top ? INBOARD + (x * width) / 2 : x * lensRadius, top ? LIFT : LENS_Y, 0);
+      // Bright outer rays and a central shaft fall off toward the sheet.
+      const intensity = 0.023 + 0.14 * x ** 48 + 0.045 * Math.exp(-36 * x * x);
+      rgba.push(1, 1, 1, top ? intensity * 0.34 : intensity);
+    }
+    geometry.setAttribute('color', new Float32BufferAttribute(rgba, 4));
+    return geometry;
+  }
+
+  const beam = $derived(projection(w * UNIT));
+  $effect(() => {
+    const geometry = beam;
+    return () => geometry.dispose();
+  });
 
   function choose(event: MouseEvent, slug: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -100,94 +128,94 @@
   }
 </script>
 
-<T.Group position={EMITTER_POSITION.toArray()} rotation.y={0.28}>
+<T.Group position={EMITTER_POSITION.toArray()} rotation.y={0.4}>
   <!-- Emitter puck -->
   <T.Mesh position.y={0.02}>
     <T.CylinderGeometry args={[0.11, 0.13, 0.04, 48]} />
     <T.MeshStandardMaterial color="#2a2f37" roughness={0.35} metalness={0.85} />
   </T.Mesh>
-  <T.Mesh position.y={0.041} rotation.x={-Math.PI / 2} oncreate={glow}>
+  <T.Mesh position.y={LENS_Y} rotation.x={-Math.PI / 2} oncreate={glow}>
     <T.CircleGeometry args={[0.07, 48]} />
     <T.MeshBasicMaterial {color} toneMapped={false} />
   </T.Mesh>
 
-  <!-- Projection: a soft beam widening up to the sheet. Faint: it is added in
-       linear light (see Grade.svelte), where small values read bright. -->
-  <T.Mesh position.y={(LIFT + 0.04) / 2}>
-    <T.CylinderGeometry args={[0.3, 0.06, LIFT - 0.04, 48, 1, true]} />
-    <T.MeshBasicMaterial
-      {color}
-      transparent
-      opacity={0.006}
-      blending={AdditiveBlending}
-      depthWrite={false}
-      side={DoubleSide}
-    />
-  </T.Mesh>
-
-  <!-- Pointer target: exactly the sheet (see the note at the top). -->
-  {#if w && h}
-    <T.Mesh
-      position={[0, LIFT + (h * UNIT) / 2, 0]}
-      onpointermove={point}
-      onpointerleave={leave}
-      onclick={press}
-    >
-      <T.PlaneGeometry args={[w * UNIT, h * UNIT]} />
-      <T.MeshBasicMaterial visible={false} />
+  {#if w}
+    <T.Mesh geometry={beam} oncreate={glow}>
+      <T.MeshBasicMaterial
+        {color}
+        vertexColors
+        transparent
+        blending={AdditiveBlending}
+        depthWrite={false}
+      />
     </T.Mesh>
   {/if}
 
-  <HTML transform position.y={LIFT} scale={SCALE} pointerEvents="none">
-    <!-- Threlte centres transformed HTML on its position; lift the sheet by half its height so its bottom edge stands on the beam. -->
-    <div class="anchor">
-      <nav
-        bind:this={sheet}
-        bind:offsetWidth={w}
-        bind:offsetHeight={h}
-        class="holo"
-        style:--data={color}
-        aria-label="Manifest"
+  <T.Group position={[INBOARD, LIFT, 0]}>
+    <!-- Pointer target: exactly the sheet (see the note at the top). -->
+    {#if w && h}
+      <T.Mesh
+        position.y={(h * UNIT) / 2}
+        onpointermove={point}
+        onpointerleave={leave}
+        onclick={press}
       >
-        <p class="head">
-          Manifest · {entries.length} aboard
-          <!-- Until the first lock of the visit: say these rows open things. -->
-          {#if !visit.locked}<span class="hint">
-              · {selection.input === 'touch' ? 'tap' : 'select'} to open</span
-            >{/if}
-        </p>
-        <ol>
-          {#each entries as entry (entry.slug)}
-            <li>
-              <a
-                href={resolve('/manifest/[slug]', { slug: entry.slug })}
-                data-row={entry.slug}
-                class={{
-                  lit: selection.acquired === entry.slug,
-                  locked: selection.locked === entry.slug
-                }}
-                aria-current={selection.locked === entry.slug ? 'true' : undefined}
-                onclick={(e) => choose(e, entry.slug)}
-                onkeydown={step}
-                onfocus={() => acquire(entry.slug)}
-                onblur={() => unacquire(entry.slug)}
-              >
-                <span class="kind">{entry.kind}</span>
-                <span class="title">{entry.title}</span>
-              </a>
-            </li>
-          {/each}
-        </ol>
-        <a
-          class={['foot', { lit: pointed === 'text' }]}
-          data-row="text"
-          href={resolve('/manifest')}
+        <T.PlaneGeometry args={[w * UNIT, h * UNIT]} />
+        <T.MeshBasicMaterial visible={false} />
+      </T.Mesh>
+    {/if}
+
+    <HTML transform scale={SCALE} pointerEvents="none">
+      <!-- Threlte centres transformed HTML on its position; lift the sheet by half its height so its bottom edge stands on the beam. -->
+      <div class="anchor">
+        <nav
+          bind:this={sheet}
+          bind:offsetWidth={w}
+          bind:offsetHeight={h}
+          class="holo"
+          style:--data={color}
+          aria-label="Manifest"
         >
-          Text version
-        </a>
-      </nav>
-    </div>
-  </HTML>
+          <p class="head">
+            Manifest · {entries.length} aboard
+            <!-- Until the first lock of the visit: say these rows open things. -->
+            {#if !visit.locked}<span class="hint">
+                · {selection.input === 'touch' ? 'tap' : 'select'} to open</span
+              >{/if}
+          </p>
+          <ol>
+            {#each entries as entry (entry.slug)}
+              <li>
+                <a
+                  href={resolve('/manifest/[slug]', { slug: entry.slug })}
+                  data-row={entry.slug}
+                  class={{
+                    lit: selection.acquired === entry.slug,
+                    locked: selection.locked === entry.slug
+                  }}
+                  aria-current={selection.locked === entry.slug ? 'true' : undefined}
+                  onclick={(e) => choose(e, entry.slug)}
+                  onkeydown={step}
+                  onfocus={() => acquire(entry.slug)}
+                  onblur={() => unacquire(entry.slug)}
+                >
+                  <span class="kind">{entry.kind}</span>
+                  <span class="title">{entry.title}</span>
+                </a>
+              </li>
+            {/each}
+          </ol>
+          <a
+            class={['foot', { lit: pointed === 'text' }]}
+            data-row="text"
+            href={resolve('/manifest')}
+          >
+            Text version
+          </a>
+        </nav>
+      </div>
+    </HTML>
+  </T.Group>
 </T.Group>
 
 <style>
@@ -198,7 +226,7 @@
   .holo {
     --glow: color-mix(in oklab, var(--data) 18%, transparent);
     position: relative;
-    width: 21rem;
+    width: 20rem;
     padding: 1rem 1.1rem 0.9rem;
     color: color-mix(in oklab, var(--data) 45%, white);
     font-family: var(--font-mono);
@@ -214,7 +242,8 @@
         180deg,
         color-mix(in oklab, var(--data) 10%, transparent),
         color-mix(in oklab, var(--data) 3%, transparent)
-      );
+      ),
+      color-mix(in oklab, var(--bg) 72%, transparent);
     border: 1px solid color-mix(in oklab, var(--data) 35%, transparent);
     border-radius: 3px;
     box-shadow:
@@ -222,6 +251,9 @@
       inset 0 0 1.5rem color-mix(in oklab, var(--data) 8%, transparent);
     text-shadow: 0 0 0.5rem color-mix(in oklab, var(--data) 55%, transparent);
     user-select: none;
+    /* Whatever passes behind the sheet (pods, the planet's limb) is softened
+       and dimmed, so the rows stay readable over it. */
+    backdrop-filter: blur(3px) saturate(0.6);
     animation: boot 0.9s var(--ease-out) both;
   }
   /* Powering up: the sheet opens from its middle line and brightens. */

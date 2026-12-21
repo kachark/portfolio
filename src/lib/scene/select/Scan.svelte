@@ -16,6 +16,7 @@
   import { markScan } from './context';
   import { hologram } from './holo';
   import { fixes } from './track.svelte';
+  import BadgeGlyph from './BadgeGlyph.svelte';
   import SwarmGlyph from './SwarmGlyph.svelte';
 
   let { entry, color }: { entry: Entry; color: string } = $props();
@@ -31,6 +32,7 @@
       return { component: spec.component, radius: spec.radius, lift: 0 };
     }
     if (entry.object === 'figurine') return { component: Figurine, radius: 0.24, lift: -0.21 };
+    if (entry.object === 'badge') return { component: BadgeGlyph, radius: 0.26, lift: 0 };
     return { component: null, radius: 0.26, lift: 0 };
   });
 

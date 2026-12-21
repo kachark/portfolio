@@ -1,11 +1,11 @@
 <script lang="ts">
   // Schedules drifting objects: the first appears almost at once, then up to
   // MAX_ACTIVE at a time, cycling through every entry in shuffled order. An
-  // entry selected from the manifest while its object is not in view hails
-  // it: the object flies in and stops where the lock can hold it.
+  // entry locked from the manifest while its object is not outside goes to
+  // the front of the queue: it comes by on its own next pass, never flown in.
   import { useTask, useThrelte } from '@threlte/core';
   import { untrack } from 'svelte';
-  import { CubicBezierCurve3, CurvePath, LineCurve3, Vector3 } from 'three';
+  import { CubicBezierCurve3, LineCurve3, Vector3 } from 'three';
   import type { DriftingEntry, Entry } from '$lib/content/types';
   import { shuffle } from '$lib/random';
   import Drifter, { type Path } from './Drifter.svelte';
@@ -27,7 +27,7 @@
   const FIRST_DELAY = 1.2;
   const GAP = [5, 11]; // seconds between spawns
 
-  const { size, camera } = useThrelte();
+  const { size } = useThrelte();
 
   /** A path; on an orbit, it also carries the orbit (to draw its line). */
   type Route = Path & { orbit?: SwarmOrbit };
@@ -114,85 +114,22 @@
 
   let lastLimb: Limb | undefined;
 
-  /** An orbit: around the planet, stopping where the lock holds in clear view. */
+  /** An orbit: around the planet and away. */
   function orbitPath(): Route {
     const path = swarmPath(Math.random, lastLimb);
     const orbit = path.curve;
     lastLimb = orbit.limb;
-    return {
-      ...path,
-      orbit,
-      scaleAt: (z) => orbit.scaleAt(z),
-      stop: orbitStation(orbit)
-    };
+    return { ...path, orbit, scaleAt: (z) => orbit.scaleAt(z) };
   }
 
-  /**
-   * A hail: in from off-screen to a station left of centre (the arm's scan
-   * stands on the right), and on out the far side once released.
-   */
-  function hailPath(entry: DriftingEntry): Route {
-    const spec = objects[entry.object];
-    if (spec.motion === 'orbit') return orbitPath();
-    const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
-    const route = new CurvePath<Vector3>();
-    if (spec.motion === 'flight') {
-      // From behind the viewer, past the window, braking to hold in view.
-      const station = v(-2.7, 1.3, -11);
-      route.add(new CubicBezierCurve3(v(4, -2, 6), v(3, -1.5, -4), v(0, 0.8, -10), station));
-      route.add(new CubicBezierCurve3(station, v(-3, 0.4, -12), v(-8, -1, -50), v(-12, -3, -150)));
-    } else {
-      const [near, far] = spec.depth ?? [DRIFT_NEAR, DRIFT_FAR];
-      const z = (near + far) / 2 + 1;
-      const halfH = halfHeightAt(z);
-      const halfW = halfH * aspect();
-      const station = v(-0.34 * halfW, 0.36 * halfH, z);
-      route.add(new LineCurve3(v(-(halfW + 4), 0.45 * halfH, z - 1), station));
-      route.add(new LineCurve3(station, v(halfW + 4, 0.05 * halfH, z + 1)));
-    }
-    const lengths = route.getCurveLengths();
-    return {
-      curve: route,
-      duration: spec.motion === 'flight' ? 14 : 30,
-      spin: spec.motion === 'flight' ? new Vector3() : spinRates(),
-      orient: spec.motion === 'flight',
-      stop: lengths[0] / lengths[1]
-    };
-  }
-
-  /**
-   * The swarm keeps to its orbit when selected or hailed: it runs along it to
-   * the point that projects nearest the window's clear upper left (between
-   * the manifest and the reading panel) and holds there.
-   */
-  const STATION_NDC = { x: -0.28, y: 0.22 };
-  const ORBIT_SAMPLES = 64;
-  function orbitStation(orbit: SwarmOrbit): number {
-    const p = new Vector3();
-    let best = 0.5;
-    let bestErr = Infinity;
-    for (let k = 1; k < ORBIT_SAMPLES; k++) {
-      const t = k / ORBIT_SAMPLES;
-      orbit.getPointAt(t, p).project(camera.current);
-      const err = p.z < 1 ? Math.hypot(p.x - STATION_NDC.x, p.y - STATION_NDC.y) : Infinity;
-      if (err < bestErr) [best, bestErr] = [t, err];
-    }
-    return best;
-  }
-
-  function hail(entry: DriftingEntry) {
-    active = active.filter((a) => a.entry.slug !== entry.slug);
-    queue = queue.filter((e) => e.slug !== entry.slug);
-    active.push({ id: nextId++, entry, path: hailPath(entry) });
-  }
-
-  // Selected from the manifest with nothing outside to lock onto: hail it.
+  // Locked from the manifest while not outside: it is next to come by.
   $effect(() => {
-    const slug = selection.slug;
+    const slug = selection.locked;
     if (!slug) return;
     untrack(() => {
       const entry = drifting.find((e) => e.slug === slug);
-      if (entry && !active.some((a) => a.entry.slug === slug)) hail(entry);
+      if (!entry || active.some((a) => a.entry.slug === slug)) return;
+      queue = [entry, ...queue.filter((e) => e.slug !== slug)];
     });
   });
 
@@ -215,13 +152,7 @@
 </script>
 
 {#each active as a (a.id)}
-  <Drifter
-    entry={a.entry}
-    path={a.path}
-    ondone={() => remove(a.id)}
-    onhail={() => hail(a.entry)}
-    {onselect}
-  >
+  <Drifter entry={a.entry} path={a.path} ondone={() => remove(a.id)} {onselect}>
     {#snippet overlay(position)}
       {#if a.path.orbit}
         {#key a.path.orbit}

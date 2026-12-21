@@ -15,7 +15,8 @@
   import { isObjectId, objects } from '../objects/registry';
   import { markScan } from './context';
   import { hologram } from './holo';
-  import { selection } from './selection.svelte';
+  import { fixes } from './track.svelte';
+  import BadgeGlyph from './BadgeGlyph.svelte';
   import SwarmGlyph from './SwarmGlyph.svelte';
 
   let { entry, color }: { entry: Entry; color: string } = $props();
@@ -31,6 +32,7 @@
       return { component: spec.component, radius: spec.radius, lift: 0 };
     }
     if (entry.object === 'figurine') return { component: Figurine, radius: 0.24, lift: -0.21 };
+    if (entry.object === 'badge') return { component: BadgeGlyph, radius: 0.26, lift: 0 };
     return { component: null, radius: 0.26, lift: 0 };
   });
 
@@ -50,15 +52,12 @@
   });
 
   const outside = $derived(isObjectId(entry.object));
+  const fix = $derived(fixes.locked?.slug === entry.slug ? fixes.locked : null);
   const callouts = $derived(
     [
       `Class · ${entry.kind}`,
       entry.org ? `Org · ${entry.org}` : entry.period ? `Period · ${entry.period}` : null,
-      outside && selection.range !== null
-        ? `Rng · ${selection.range.toFixed(1)} km`
-        : outside
-          ? 'Rng · acquiring'
-          : 'Aboard'
+      !outside ? 'Aboard' : fix?.present ? `Rng · ${fix.range.toFixed(1)} km` : 'Rng · beyond view'
     ].filter((c): c is string => !!c)
   );
 </script>

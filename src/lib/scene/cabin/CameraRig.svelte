@@ -1,17 +1,19 @@
 <script lang="ts">
-  // The viewer's head: rests looking out, settles toward the arm's scan when an
-  // entry is selected, and drifts a little with the pointer for depth.
+  // The viewer's head: rests looking out and drifts a little with the pointer
+  // for depth. It never moves for a lock (see CAMERA_IDLE).
   import { T, useTask, useThrelte } from '@threlte/core';
   import { prefersReducedMotion } from 'svelte/motion';
   import { PerspectiveCamera, Vector3 } from 'three';
   import { CAMERA_FOV, fovForAspect } from '../layout';
-  import { CAMERA_IDLE, CAMERA_SCAN } from './layout';
-
-  let { focused }: { focused: boolean } = $props();
+  import { CAMERA_IDLE } from './layout';
 
   const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.05, 2000);
   const { size } = useThrelte();
 
+  /** Head travel, scene units per unit of pointer offset from centre. */
+  const SWAY = { x: 0.06, y: 0.04 };
+  /** How quickly (1/s) the head follows the pointer. */
+  const FOLLOW = 3.2;
   const target = CAMERA_IDLE.target.clone();
   const pointer = { x: 0, y: 0 };
   const want = new Vector3();
@@ -30,13 +32,14 @@
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    const pose = focused ? CAMERA_SCAN : CAMERA_IDLE;
     const reduced = prefersReducedMotion.current;
-    const ease = reduced ? 1 : 1 - Math.exp(-dt * 3.2);
-    const sway = reduced || focused ? 0 : 1;
-    want.copy(pose.position).add(look.set(pointer.x * 0.06 * sway, -pointer.y * 0.04 * sway, 0));
+    const ease = reduced ? 1 : 1 - Math.exp(-dt * FOLLOW);
+    const sway = reduced ? 0 : 1;
+    want
+      .copy(CAMERA_IDLE.position)
+      .add(look.set(pointer.x * SWAY.x * sway, -pointer.y * SWAY.y * sway, 0));
     camera.position.lerp(want, ease);
-    target.lerp(pose.target, ease);
+    target.lerp(CAMERA_IDLE.target, ease);
     camera.lookAt(target);
   });
 </script>

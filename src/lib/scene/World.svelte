@@ -14,6 +14,7 @@
   import { provideFleetColor } from './objects/swarm/fleetColor';
   import type { PlanetParams } from './planet/params';
   import { selection } from './select/selection.svelte';
+  import Tracker from './select/Tracker.svelte';
 
   let {
     planet,
@@ -34,20 +35,27 @@
   const { renderer } = useThrelte();
 
   $effect(() => {
-    selection.slug = selected;
+    selection.locked = selected;
     if (!selected) selection.command = null;
   });
 
-  // A click on empty space (nothing interactive under the pointer) releases.
+  // A press on empty space (nothing interactive under it when it went down)
+  // clears a preview and releases a lock. Uses the press's own hits, not
+  // hover, so it holds for taps too.
   $effect(() => {
     const canvas = renderer.domElement;
-    const onclick = () => interaction.hovered.size === 0 && onrelease();
+    const onclick = () => {
+      if (interaction.initialHits.length > 0) return;
+      selection.acquired = null;
+      if (selection.locked) onrelease();
+    };
     canvas.addEventListener('click', onclick);
     return () => canvas.removeEventListener('click', onclick);
   });
 </script>
 
-<CameraRig focused={!!selected} />
+<CameraRig />
+<Tracker />
 <Grade />
 
 <Lights atmosphere={planet.atmosphere} />

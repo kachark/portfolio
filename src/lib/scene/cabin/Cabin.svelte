@@ -1,14 +1,19 @@
 <script lang="ts">
   // Everything inside the ship: hull, seat and dash, the hologram manifest, the
   // figurine, the polaroids on the glass, and the arm with its projector: the
-  // selected entry's scan stands on it.
+  // locked entry's scan stands on it. The figurine and the polaroids are
+  // targets like the objects outside: hover acquires, a press locks.
   import { T } from '@threlte/core';
-  import { useCursor } from '@threlte/extras';
+  import { useCursor, type IntersectionEvent } from '@threlte/extras';
+  import { MediaQuery } from 'svelte/reactivity';
+  import { Group } from 'three';
   import type { Entry } from '$lib/content/types';
+  import { COMPACT_QUERY } from '$lib/hud/layout';
   import type { PlanetKind } from '../planet/params';
   import { dataColor } from '$lib/theme/tokens';
-  import { ship } from '../hover.svelte';
   import Scan from '../select/Scan.svelte';
+  import { acquire, press, selection, unacquire } from '../select/selection.svelte';
+  import { track } from '../select/track.svelte';
   import Badge from './Badge.svelte';
   import Chair from './Chair.svelte';
   import Dash from './Dash.svelte';
@@ -44,21 +49,55 @@
     const entry = entries.find((e) => e.slug === selected);
     if (entry) shown = entry;
   });
+  // On phones the reading sheet covers where the scan would stand.
+  const compact = new MediaQuery(COMPACT_QUERY);
 
-  // The polaroids on the glass open the places entry.
-  const PLACES = 'places';
-  const cursors = POLAROIDS.map(() => useCursor());
-  let hoveredPolaroid = $state<number | null>(null);
-  function enter(i: number) {
-    hoveredPolaroid = i;
-    ship.hovered = PLACES;
-    cursors[i].onPointerEnter();
+  /** Pointer handlers that make a cabin item the target for its entry. */
+  function target(slug: string | undefined) {
+    const cursor = useCursor();
+    return {
+      enter() {
+        if (!slug) return;
+        acquire(slug);
+        cursor.onPointerEnter();
+      },
+      leave() {
+        if (!slug) return;
+        unacquire(slug);
+        cursor.onPointerLeave();
+      },
+      press(e: IntersectionEvent<MouseEvent>) {
+        if (!slug) return;
+        e.stopPropagation();
+        press(slug, onselect);
+      }
+    };
   }
-  function leave(i: number) {
-    if (hoveredPolaroid === i) hoveredPolaroid = null;
-    if (ship.hovered === PLACES && hoveredPolaroid === null) ship.hovered = null;
-    cursors[i].onPointerLeave();
-  }
+
+  const slugOf = (object: Entry['object']) => entries.find((e) => e.object === object)?.slug;
+  const places = slugOf('polaroids');
+  const music = slugOf('figurine');
+
+  // The figurine stands for the music entry.
+  const figurine = new Group();
+  const figurineTarget = target(music);
+  $effect(() => {
+    if (music) return track(music, { root: figurine, body: figurine, radius: 0.24, aboard: true });
+  });
+
+  // The polaroids open the places entry; the reticle frames the one last
+  // pointed at (the first, when the entry is chosen from the manifest).
+  const polaroids = POLAROIDS.map(() => new Group());
+  let framed = $state(0);
+  let pointed = $state<number | null>(null);
+  const polaroidTarget = target(places);
+  $effect(() => {
+    const card = polaroids[framed];
+    if (places) return track(places, { root: card, body: card, radius: 0.3, aboard: true });
+  });
+  const lit = (i: number) =>
+    pointed === i ||
+    (pointed === null && (selection.acquired === places || selection.locked === places));
 </script>
 
 <Hull {atmosphere} />
@@ -67,38 +106,47 @@
 <Badge {onselect} armOpen={!!selected} />
 <Hologram {entries} {color} {onselect} />
 
-<!-- Decoration only: not selectable. -->
+<!-- Decoration only: not targets. -->
 <T.Group position={MUG_POSITION.toArray()} rotation.y={0.48}>
   <Mug />
 </T.Group>
 <T.Group position={BOBBLEHEAD_POSITION.toArray()} rotation.y={0.31}>
   <Bobblehead />
 </T.Group>
-<T.Group position={FIGURINE_POSITION.toArray()} rotation.y={-0.35}>
+<T
+  is={figurine}
+  position={FIGURINE_POSITION.toArray()}
+  rotation.y={-0.35}
+  onpointerenter={figurineTarget.enter}
+  onpointerleave={figurineTarget.leave}
+  onclick={figurineTarget.press}
+>
   <Figurine />
-</T.Group>
+</T>
 
 {#each POLAROIDS as p, i (i)}
-  <T.Group
+  <T
+    is={polaroids[i]}
     position={p.position.toArray()}
     rotation.z={p.tilt}
-    onpointerenter={() => enter(i)}
-    onpointerleave={() => leave(i)}
-    onclick={() => onselect(PLACES)}
+    onpointerenter={() => {
+      pointed = framed = i;
+      polaroidTarget.enter();
+    }}
+    onpointerleave={() => {
+      if (pointed === i) pointed = null;
+      polaroidTarget.leave();
+    }}
+    onclick={polaroidTarget.press}
   >
-    <Polaroid
-      label={p.label}
-      tape={p.tape}
-      {atmosphere}
-      hovered={hoveredPolaroid === i || (hoveredPolaroid === null && ship.hovered === PLACES)}
-    />
-  </T.Group>
+    <Polaroid label={p.label} tape={p.tape} {atmosphere} hovered={lit(i)} />
+  </T>
 {/each}
 
 {#snippet scan()}
-  {#if shown}
+  {#if shown && !compact.current}
     {#key shown.slug}<Scan entry={shown} {color} />{/key}
   {/if}
 {/snippet}
 
-<Arm open={!!selected} {color} {scan} />
+<Arm open={!!selected && !compact.current} {color} {scan} />

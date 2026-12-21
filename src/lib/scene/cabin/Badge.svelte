@@ -8,27 +8,33 @@
   import portrait from '$lib/assets/crew/koray.webp';
   import { getEntry } from '$lib/content';
   import { cabin } from '$lib/theme/tokens';
-  import { ship } from '../hover.svelte';
+  import { acquire, press, selection, unacquire } from '../select/selection.svelte';
+  import { track } from '../select/track.svelte';
   import { rng } from '../planet/params';
   import { BADGE_DROP, BADGE_HEIGHT, BADGE_PIVOT, BADGE_WIDTH, DESK_Y } from './layout';
 
   let { onselect, armOpen }: { onselect: (slug: string) => void; armOpen: boolean } = $props();
   const { entry } = getEntry('about')!;
   const cursor = useCursor();
-  const hovered = $derived(ship.hovered === entry.slug);
+  // A target like the polaroids: hover acquires, a press locks (see select/).
+  const hovered = $derived(selection.acquired === entry.slug);
   function enter() {
-    ship.hovered = entry.slug;
+    acquire(entry.slug);
     cursor.onPointerEnter();
   }
   function leave() {
-    if (hovered) ship.hovered = null;
+    unacquire(entry.slug);
     cursor.onPointerLeave();
   }
   function select(event: IntersectionEvent<MouseEvent>) {
     event.stopPropagation();
     if (!prefersReducedMotion.current) velocity = Math.min(velocity + 1.45, 1.8);
-    onselect(entry.slug);
+    press(entry.slug, onselect);
   }
+  const card = new Group();
+  $effect(() =>
+    track(entry.slug, { root: card, body: card, radius: BADGE_HEIGHT / 2, aboard: true })
+  );
 
   // Print once at four times the projected size. Leave the name visible
   // even while the local portrait decodes.
@@ -192,7 +198,13 @@
         </T.Mesh>
       </T.Group>
     {/each}
-    <T.Group position.y={-length} onpointerenter={enter} onpointerleave={leave} onclick={select}>
+    <T
+      is={card}
+      position.y={-length}
+      onpointerenter={enter}
+      onpointerleave={leave}
+      onclick={select}
+    >
       <T.Mesh position.z={-0.014}>
         <T.ExtrudeGeometry
           args={[
@@ -216,6 +228,6 @@
         <T is={RoundedBoxGeometry} args={[0.082, 0.038, 0.032, 2, 0.007]} />
         <T.MeshStandardMaterial color={cabin.brass} metalness={0.68} />
       </T.Mesh>
-    </T.Group>
+    </T>
   </T>
 </T.Group>

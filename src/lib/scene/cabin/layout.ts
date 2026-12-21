@@ -22,6 +22,12 @@ export const WINDOW_DEPTH = 0.35;
 export const DESK_Y = -0.78;
 export const SHELF_FRONT = -2.22;
 
+/** End of the dash hook, ahead of the arm's sweep. */
+export const BADGE_PIVOT = new Vector3(1.03, 0.54, -2.04);
+export const BADGE_WIDTH = 0.31;
+export const BADGE_HEIGHT = 0.4;
+export const BADGE_DROP = 0.19;
+
 /** Both armrests share the same nose profile. The puck sinks into its socket. */
 export const REST_X = 0.78;
 export const REST_Y = -0.535;

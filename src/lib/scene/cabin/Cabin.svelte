@@ -9,6 +9,7 @@
   import { dataColor } from '$lib/theme/tokens';
   import { ship } from '../hover.svelte';
   import Scan from '../select/Scan.svelte';
+  import Badge from './Badge.svelte';
   import Chair from './Chair.svelte';
   import Dash from './Dash.svelte';
   import Arm from './Arm.svelte';
@@ -63,6 +64,7 @@
 <Hull {atmosphere} />
 <Chair />
 <Dash {designation} />
+<Badge {onselect} armOpen={!!selected} />
 <Hologram {entries} {color} {onselect} />
 
 <!-- Decoration only: not selectable. -->

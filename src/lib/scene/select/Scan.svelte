@@ -57,11 +57,7 @@
     [
       `Class · ${entry.kind}`,
       entry.org ? `Org · ${entry.org}` : entry.period ? `Period · ${entry.period}` : null,
-      !outside
-        ? 'Aboard'
-        : fix?.present
-          ? `Rng · ${fix.range.toFixed(1)} km`
-          : 'Rng · beyond view'
+      !outside ? 'Aboard' : fix?.present ? `Rng · ${fix.range.toFixed(1)} km` : 'Rng · beyond view'
     ].filter((c): c is string => !!c)
   );
 </script>

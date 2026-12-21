@@ -32,7 +32,9 @@
     press(entry.slug, onselect);
   }
   const card = new Group();
-  $effect(() => track(entry.slug, { root: card, body: card, radius: BADGE_HEIGHT / 2, aboard: true }));
+  $effect(() =>
+    track(entry.slug, { root: card, body: card, radius: BADGE_HEIGHT / 2, aboard: true })
+  );
 
   // Print once at four times the projected size. Leave the name visible
   // even while the local portrait decodes.
@@ -196,7 +198,13 @@
         </T.Mesh>
       </T.Group>
     {/each}
-    <T is={card} position.y={-length} onpointerenter={enter} onpointerleave={leave} onclick={select}>
+    <T
+      is={card}
+      position.y={-length}
+      onpointerenter={enter}
+      onpointerleave={leave}
+      onclick={select}
+    >
       <T.Mesh position.z={-0.014}>
         <T.ExtrudeGeometry
           args={[

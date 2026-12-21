@@ -152,12 +152,7 @@
 </script>
 
 {#each active as a (a.id)}
-  <Drifter
-    entry={a.entry}
-    path={a.path}
-    ondone={() => remove(a.id)}
-    {onselect}
-  >
+  <Drifter entry={a.entry} path={a.path} ondone={() => remove(a.id)} {onselect}>
     {#snippet overlay(position)}
       {#if a.path.orbit}
         {#key a.path.orbit}

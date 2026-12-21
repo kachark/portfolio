@@ -69,7 +69,12 @@
   /** Keep `cover` in step with where the panel sits (layout box, not the slide). */
   function measure(node: HTMLElement) {
     const update = () =>
-      (cover = { x: node.offsetLeft, y: node.offsetTop, w: node.offsetWidth, h: node.offsetHeight });
+      (cover = {
+        x: node.offsetLeft,
+        y: node.offsetTop,
+        w: node.offsetWidth,
+        h: node.offsetHeight
+      });
     const observer = new ResizeObserver(update);
     observer.observe(node);
     addEventListener('resize', update);
@@ -209,6 +214,10 @@
   }
   .bar .label {
     margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     color: var(--signal);
   }
   .release {
@@ -226,6 +235,12 @@
   }
   .release:hover {
     color: var(--ink);
+  }
+  /* No Esc key to press on touch screens. */
+  @media (hover: none) {
+    kbd {
+      display: none;
+    }
   }
   kbd {
     font: inherit;

@@ -30,7 +30,9 @@
   <T.MeshStandardMaterial />
 </T.Mesh>
 {#each BARS as bar, i (i)}
-  <T.Mesh position={[-(BADGE_WIDTH - bar.w) / 2 + BADGE_WIDTH * 0.06, bar.y, DEPTH / 2 + RAISE / 2]}>
+  <T.Mesh
+    position={[-(BADGE_WIDTH - bar.w) / 2 + BADGE_WIDTH * 0.06, bar.y, DEPTH / 2 + RAISE / 2]}
+  >
     <T.BoxGeometry args={[bar.w, BADGE_HEIGHT * 0.045, RAISE]} />
     <T.MeshStandardMaterial />
   </T.Mesh>

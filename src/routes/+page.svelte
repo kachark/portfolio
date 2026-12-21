@@ -6,11 +6,14 @@
   // and opens its entry in the reading panel, beside the arm's scan. The
   // reticle over the canvas follows the target (select/, hud/).
   import { onMount, type Component, type ComponentProps } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import { pushState, replaceState } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import EntryView from '$lib/components/EntryView.svelte';
   import Identity from '$lib/hud/Identity.svelte';
+  import { COMPACT_QUERY } from '$lib/hud/layout';
+  import PocketManifest from '$lib/hud/PocketManifest.svelte';
   import ReadingPanel from '$lib/hud/ReadingPanel.svelte';
   import Reticle from '$lib/hud/Reticle.svelte';
   import { remember, visit } from '$lib/hud/visit.svelte';
@@ -133,6 +136,9 @@
     }, HINT_TIME);
   });
 
+  // On small screens the armrest manifest is out of frame: a pocket list stands in.
+  const compact = new MediaQuery(COMPACT_QUERY);
+
   /** Where the reading panel sits, for the reticle to keep clear of. */
   let cover = $state<Rect | null>(null);
 
@@ -173,6 +179,7 @@
       </ReadingPanel>
     </div>
   {/if}
+  {#if compact.current && !openEntry}<PocketManifest {entries} onselect={open} />{/if}
   <p class="visually-hidden" aria-live="polite">{announcement}</p>
 {:else}
   <main>

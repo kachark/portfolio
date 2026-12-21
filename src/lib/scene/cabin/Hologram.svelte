@@ -180,8 +180,8 @@
             Manifest · {entries.length} aboard
             <!-- Until the first lock of the visit: say these rows open things. -->
             {#if !visit.locked}<span class="hint">
-                · {selection.input === 'touch' ? 'tap' : 'select'} to open</span
-              >{/if}
+                {selection.input === 'touch' ? 'Tap' : 'Select'} a row to open it
+              </span>{/if}
           </p>
           <ol>
             {#each entries as entry (entry.slug)}
@@ -316,6 +316,9 @@
     outline-offset: 1px;
   }
   .hint {
+    display: block;
+    margin-top: 0.25rem;
+    text-transform: none;
     color: color-mix(in oklab, var(--data) 70%, black);
   }
   .kind,

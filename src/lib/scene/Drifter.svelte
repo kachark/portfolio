@@ -119,7 +119,10 @@
     is={hit}
     onpointerenter={enter}
     onpointerleave={leave}
-    onclick={(e: IntersectionEvent<MouseEvent>) => (e.stopPropagation(), press(entry.slug, onselect))}
+    onclick={(e: IntersectionEvent<MouseEvent>) => (
+      e.stopPropagation(),
+      press(entry.slug, onselect)
+    )}
   >
     <T.SphereGeometry args={[1, 12, 8]} />
     <T.MeshBasicMaterial visible={false} />

@@ -6,8 +6,8 @@
   // pulse and the tag shortens to designation and range (the panel has the
   // rest). A target out of the window, or behind the reading panel, collapses
   // to an edge marker on the rim pointing where it is; one that has passed
-  // by, or is not outside yet, reads BEYOND VIEW. Cabin items are always in
-  // view and read ABOARD.
+  // by, or is not outside yet, reads BEYOND VIEW. Cabin items read ABOARD
+  // (and only leave the frame on narrow screens).
   import { fade } from 'svelte/transition';
   import type { Entry } from '$lib/content/types';
   import { designation } from '$lib/scene/select/selection.svelte';
@@ -63,9 +63,7 @@
    */
   const beside = $derived<Safe | null>(
     covered &&
-      (covered.left > view.x
-        ? { ...safe, right: covered.left }
-        : { ...safe, bottom: covered.top })
+      (covered.left > view.x ? { ...safe, right: covered.left } : { ...safe, bottom: covered.top })
   );
   const visible = (p: { x: number; y: number }) =>
     inside(p, safe) && !(covered && inside(p, covered));
@@ -89,8 +87,14 @@
   function mark(fix: Fix, state: Mark['state']): Mark[] {
     const entry = entries.find((e) => e.slug === fix.slug);
     if (!entry) return [];
-    const base = { fix, entry, state, tgt: designation(entry.order, entry.object), readout: readout(fix) };
-    const onTarget = fix.aboard || (fix.present && !fix.behind && !!fix.centre && visible(fix.centre));
+    const base = {
+      fix,
+      entry,
+      state,
+      tgt: designation(entry.order, entry.object),
+      readout: readout(fix)
+    };
+    const onTarget = fix.present && !fix.behind && !!fix.centre && visible(fix.centre);
     if (onTarget) {
       const below = fix.box.y - safe.top < TAG_ROOM;
       const left = fix.box.x + TAG_REACH > (beside ?? safe).right;
@@ -141,8 +145,8 @@
             <p class="title">{entry.title}</p>
             <p class="tgt dim">
               {readout}{#if hint === fix.slug}<span class="cue">
-                  · {touch ? 'tap' : 'select'} to open</span
-                >{/if}
+                  · {touch ? 'tap' : 'select'} to open
+                </span>{/if}
             </p>
             {#if touch}
               <button class="open" tabindex="-1" onclick={() => onopen(fix.slug)}>

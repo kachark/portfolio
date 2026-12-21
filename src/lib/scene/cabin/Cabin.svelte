@@ -143,7 +143,6 @@
   </T>
 {/each}
 
-
 {#snippet scan()}
   {#if shown && !compact.current}
     {#key shown.slug}<Scan entry={shown} {color} />{/key}

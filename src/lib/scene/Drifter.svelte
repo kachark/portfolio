@@ -12,6 +12,8 @@
     orient?: boolean;
     /** Uniform scale, e.g. to keep a distant flyer legible. Default 1. */
     scale?: number;
+    /** Scale by depth instead of `scale` (an orbit that recedes and returns). */
+    scaleAt?: (z: number) => number;
     /**
      * Station: the fraction of the route where a selected object that has not
      * yet passed it comes to a stop in clear view and waits (a hailed object,
@@ -28,6 +30,7 @@
   // station-keeps (drift or flight pauses) inside a target lock.
   import { T, useTask, useThrelte } from '@threlte/core';
   import { HTML, useCursor, type IntersectionEvent } from '@threlte/extras';
+  import type { Snippet } from 'svelte';
   import { prefersReducedMotion } from 'svelte/motion';
   import { Group, Mesh, Quaternion, Vector3 as V3 } from 'three';
   import type { DriftingEntry } from '$lib/content/types';
@@ -35,25 +38,23 @@
   import { objects } from './objects/registry';
   import LockBox from './select/LockBox.svelte';
   import { designation, selection } from './select/selection.svelte';
-  import { SwarmOrbit } from './objects/swarm/orbit';
-  import OrbitLine from './objects/swarm/OrbitLine.svelte';
 
   let {
-    orbitColor,
     entry,
     path,
     ondone,
     onselect,
-    onhail
+    onhail,
+    overlay
   }: {
-    /** Colour of the swarm's orbit line (the planet's data colour). */
-    orbitColor: string;
     entry: DriftingEntry;
     path: Path;
     ondone: () => void;
     onselect: (slug: string) => void;
     /** Selected while out of view: ask to be flown in. */
     onhail?: () => void;
+    /** Drawn beside the object, outside its transform (e.g. its orbit line). */
+    overlay?: Snippet<[position: Vector3]>;
   } = $props();
 
   const spec = $derived(objects[entry.object]);
@@ -131,8 +132,7 @@
       group.rotation.z += path.spin.z * tumble;
     }
 
-    const scale =
-      path.curve instanceof SwarmOrbit ? path.curve.scaleAt(group.position.z) : (path.scale ?? 1);
+    const scale = path.scaleAt?.(group.position.z) ?? path.scale ?? 1;
     group.scale.setScalar(scale);
     // Grow the target with distance so far-off flyers stay clickable.
     const reach = Math.max(1, -group.position.z / HIT_FAR) / scale;
@@ -153,11 +153,7 @@
   }
 </script>
 
-{#if path.curve instanceof SwarmOrbit}
-  {#key path.curve}
-    <OrbitLine orbit={path.curve} position={group.position} color={orbitColor} />
-  {/key}
-{/if}
+{@render overlay?.(group.position)}
 <T is={group}>
   <T is={body}><spec.component /></T>
   <T

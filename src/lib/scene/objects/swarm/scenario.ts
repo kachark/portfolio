@@ -14,7 +14,8 @@ import {
   transferVelocity,
   type Orbit,
   type State,
-  type Vec3
+  type Vec3,
+  zeroState
 } from './cw';
 
 /** Mean motion: one wheel of the formation every ~37 s. */
@@ -168,18 +169,24 @@ export interface Plan {
  * Where an agent has to be, and how fast, to hold a target at time t: a slot
  * alongside a moving formation member, or a point held at rest.
  */
-export type Target = (t: number) => State;
+export type Target = (t: number, out?: State) => State;
 
 /** Fall in just behind a member of a moving formation. */
-export const alongside =
-  (o: Orbit): Target =>
-  (t) =>
-    onOrbit(slotOf(o), N, t);
+export function alongside(o: Orbit): Target {
+  const slot = slotOf(o);
+  return (t, out) => onOrbit(slot, N, t, out);
+}
 
 /** Hold a fixed point of the frame (station-keeping is not counted). */
 export const holdAt =
   (r: Vec3): Target =>
-  () => ({ r, v: [0, 0, 0] });
+  (_t, out = zeroState()) => {
+    out.r[0] = r[0];
+    out.r[1] = r[1];
+    out.r[2] = r[2];
+    out.v[0] = out.v[1] = out.v[2] = 0;
+    return out;
+  };
 
 /** Weighted two-impulse Δv to leave `dep` and arrive matched with `target`. */
 export function transferTo(agent: Agent, dep: State, target: Target, tAssign: number): Transfer {
@@ -223,13 +230,29 @@ export const planCost = (p: Plan, match = p.match) =>
   match.reduce((sum, j, i) => sum + p.cost[i][j], 0);
 
 /** Where agent i is at absolute time t. */
-export function agentAt(p: Plan, targets: Target[], i: number, t: number): Vec3 {
+/**
+ * Where agent i is at time t. Pass `out` to write the position there without
+ * allocating (the render loop); the result is then `out`.
+ */
+export function agentAt(p: Plan, targets: Target[], i: number, t: number, out?: Vec3): Vec3 {
   const a = p.agents[i];
-  if (t < p.tAssign) return a.start.r;
-  const dt = t - p.tAssign;
-  if (dt < a.transfer) return propagate({ r: p.depart[i].r, v: transferOf(p, i).v0 }, N, dt).r;
-  return targets[p.match[i]](t).r;
+  const scratch = out ? agentScratch : zeroState();
+  let r: Vec3;
+  if (t < p.tAssign) r = a.start.r;
+  else if (t - p.tAssign < a.transfer) {
+    departure.r = p.depart[i].r;
+    departure.v = transferOf(p, i).v0;
+    r = propagate(departure, N, t - p.tAssign, scratch).r;
+  } else r = targets[p.match[i]](t, scratch).r;
+  if (!out) return r;
+  out[0] = r[0];
+  out[1] = r[1];
+  out[2] = r[2];
+  return out;
 }
+// Scratch for agentAt: per-frame calls reuse these instead of allocating.
+const agentScratch = zeroState();
+const departure = zeroState();
 
 export const transferOf = (p: Plan, i: number) => p.transfers[i][p.match[i]];
 

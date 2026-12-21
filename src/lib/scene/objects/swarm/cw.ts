@@ -8,25 +8,26 @@ export interface State {
   v: Vec3;
 }
 
-/** Propagate a free-flying state by t seconds. */
-export function propagate({ r, v }: State, n: number, t: number): State {
+/** A fresh zero state, e.g. scratch for the `out` parameters below. */
+export const zeroState = (): State => ({ r: [0, 0, 0], v: [0, 0, 0] });
+
+/**
+ * Propagate a free-flying state by t seconds. Pass `out` (not aliasing the
+ * input) to write the result there instead of allocating, in per-frame code.
+ */
+export function propagate({ r, v }: State, n: number, t: number, out = zeroState()): State {
   const [x, y, z] = r;
   const [vx, vy, vz] = v;
   const nt = n * t;
   const s = Math.sin(nt);
   const c = Math.cos(nt);
-  return {
-    r: [
-      (4 - 3 * c) * x + (s / n) * vx + (2 / n) * (1 - c) * vy,
-      6 * (s - nt) * x + y - (2 / n) * (1 - c) * vx + ((4 * s - 3 * nt) / n) * vy,
-      c * z + (s / n) * vz
-    ],
-    v: [
-      3 * n * s * x + c * vx + 2 * s * vy,
-      -6 * n * (1 - c) * x - 2 * s * vx + (4 * c - 3) * vy,
-      -n * s * z + c * vz
-    ]
-  };
+  out.r[0] = (4 - 3 * c) * x + (s / n) * vx + (2 / n) * (1 - c) * vy;
+  out.r[1] = 6 * (s - nt) * x + y - (2 / n) * (1 - c) * vx + ((4 * s - 3 * nt) / n) * vy;
+  out.r[2] = c * z + (s / n) * vz;
+  out.v[0] = 3 * n * s * x + c * vx + 2 * s * vy;
+  out.v[1] = -6 * n * (1 - c) * x - 2 * s * vx + (4 * c - 3) * vy;
+  out.v[2] = -n * s * z + c * vz;
+  return out;
 }
 
 /**
@@ -63,13 +64,16 @@ export interface Orbit {
   zPhase: number;
 }
 
-export function onOrbit(o: Orbit, n: number, t: number): State {
+export function onOrbit(o: Orbit, n: number, t: number, out = zeroState()): State {
   const th = n * t + o.phase;
   const ph = th + o.zPhase;
-  return {
-    r: [o.a * Math.cos(th), o.yc - 2 * o.a * Math.sin(th), o.zAmp * Math.cos(ph)],
-    v: [-o.a * n * Math.sin(th), -2 * o.a * n * Math.cos(th), -o.zAmp * n * Math.sin(ph)]
-  };
+  out.r[0] = o.a * Math.cos(th);
+  out.r[1] = o.yc - 2 * o.a * Math.sin(th);
+  out.r[2] = o.zAmp * Math.cos(ph);
+  out.v[0] = -o.a * n * Math.sin(th);
+  out.v[1] = -2 * o.a * n * Math.cos(th);
+  out.v[2] = -o.zAmp * n * Math.sin(ph);
+  return out;
 }
 
 export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

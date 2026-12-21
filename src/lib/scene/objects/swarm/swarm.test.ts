@@ -89,6 +89,17 @@ describe('swarm plan', () => {
   const agents = makeAgents(rng(2));
   const p = plan(targets, agents, 0, 2);
 
+  it('agentAt writes the same position into `out` as it returns without one', () => {
+    const out: [number, number, number] = [0, 0, 0];
+    const end = arrivalOf(p) + 3;
+    for (let t = -1; t < end; t += 0.37)
+      agents.forEach((_, i) => {
+        const fresh = [...agentAt(p, targets, i, t)];
+        expect(agentAt(p, targets, i, t, out)).toBe(out);
+        out.forEach((v, k) => expect(v).toBeCloseTo(fresh[k], 12));
+      });
+  });
+
   it('is a one-to-one assignment of a small two-class fleet', () => {
     expect(agents.length).toBeGreaterThanOrEqual(6);
     expect(agents.length).toBeLessThanOrEqual(8);

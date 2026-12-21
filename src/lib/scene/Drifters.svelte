@@ -13,6 +13,7 @@
   import { isDrifting, objects } from './objects/registry';
   import { selection } from './select/selection.svelte';
   import { type SwarmOrbit, type Limb, swarmPath } from './objects/swarm/orbit';
+  import OrbitLine from './objects/swarm/OrbitLine.svelte';
   import type { PlanetKind } from './planet/params';
   import { dataColor } from '$lib/theme/tokens';
 
@@ -28,7 +29,9 @@
 
   const { size, camera } = useThrelte();
 
-  type Active = { id: number; entry: DriftingEntry; path: Path };
+  /** A path; on an orbit, it also carries the orbit (to draw its line). */
+  type Route = Path & { orbit?: SwarmOrbit };
+  type Active = { id: number; entry: DriftingEntry; path: Route };
   let active = $state<Active[]>([]);
   const drifting = $derived(entries.filter(isDrifting));
   let queue: DriftingEntry[] = [];
@@ -111,19 +114,26 @@
 
   let lastLimb: Limb | undefined;
 
-  function nextOrbit() {
+  /** An orbit: around the planet, stopping where the lock holds in clear view. */
+  function orbitPath(): Route {
     const path = swarmPath(Math.random, lastLimb);
-    lastLimb = path.curve.limb;
-    return { ...path, stop: orbitStation(path.curve) };
+    const orbit = path.curve;
+    lastLimb = orbit.limb;
+    return {
+      ...path,
+      orbit,
+      scaleAt: (z) => orbit.scaleAt(z),
+      stop: orbitStation(orbit)
+    };
   }
 
   /**
    * A hail: in from off-screen to a station left of centre (the arm's scan
    * stands on the right), and on out the far side once released.
    */
-  function hailPath(entry: DriftingEntry): Path {
-    if (entry.object === 'swarm') return nextOrbit();
+  function hailPath(entry: DriftingEntry): Route {
     const spec = objects[entry.object];
+    if (spec.motion === 'orbit') return orbitPath();
     const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
     const route = new CurvePath<Vector3>();
     if (spec.motion === 'flight') {
@@ -186,12 +196,12 @@
     });
   });
 
-  const makePath = (entry: DriftingEntry) =>
-    entry.object === 'swarm'
-      ? nextOrbit()
-      : objects[entry.object].motion === 'flight'
-        ? flightPath()
-        : driftPath(objects[entry.object].depth);
+  function makePath(entry: DriftingEntry): Route {
+    const spec = objects[entry.object];
+    if (spec.motion === 'orbit') return orbitPath();
+    if (spec.motion === 'flight') return flightPath();
+    return driftPath(spec.depth);
+  }
 
   useTask((delta) => {
     timer -= delta;
@@ -206,11 +216,18 @@
 
 {#each active as a (a.id)}
   <Drifter
-    orbitColor={dataColor[kind]}
     entry={a.entry}
     path={a.path}
     ondone={() => remove(a.id)}
     onhail={() => hail(a.entry)}
     {onselect}
-  />
+  >
+    {#snippet overlay(position)}
+      {#if a.path.orbit}
+        {#key a.path.orbit}
+          <OrbitLine orbit={a.path.orbit} {position} color={dataColor[kind]} />
+        {/key}
+      {/if}
+    {/snippet}
+  </Drifter>
 {/each}

@@ -9,6 +9,7 @@
   import { AdditiveBlending, DoubleSide, Group, MeshStandardMaterial, Vector3 } from 'three';
   import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
   import { cabin } from '$lib/theme/tokens';
+  import { glow } from '../grade/glow';
   import { ARM_BASE, ARM_STOWED, DESK_Y, PROJECTOR_OPEN, SCAN_RADIUS } from './layout';
 
   let {
@@ -31,6 +32,8 @@
   const CLOSE_TIME = 0.7;
   /** Turn of the projector (rad about Y) while stowed. */
   const STOWED_TURN = 0.76;
+  /** The projection cone's haze: faint, as it's added in linear light (Grade.svelte). */
+  const CONE_OPACITY = 0.008;
   // Wrist mount on the projector's yoke: right of and behind the housing.
   const mountX = 0.2;
   const reach = 0.12;
@@ -233,19 +236,19 @@
       <T.CylinderGeometry args={[0.006, 0.006, 0.058, 6]} />
     </T.Mesh>
   {/each}
-  <T.Mesh position.y={0.038} rotation.x={-Math.PI / 2}>
+  <T.Mesh position.y={0.038} rotation.x={-Math.PI / 2} oncreate={glow}>
     <T.CircleGeometry args={[0.036, 40]} />
     <T.MeshBasicMaterial {color} toneMapped={false} transparent opacity={0.25 + 0.75 * power} />
   </T.Mesh>
 
   {#if open && power > 0}
     <!-- Projection cone from the lens up to the scan. -->
-    <T.Mesh position.y={0.04 + SCAN_RADIUS * 0.45}>
+    <T.Mesh position.y={0.04 + SCAN_RADIUS * 0.45} oncreate={glow}>
       <T.CylinderGeometry args={[SCAN_RADIUS * 0.9, 0.034, SCAN_RADIUS * 0.9, 48, 1, true]} />
       <T.MeshBasicMaterial
         {color}
         transparent
-        opacity={0.06 * power}
+        opacity={CONE_OPACITY * power}
         blending={AdditiveBlending}
         depthWrite={false}
         side={DoubleSide}

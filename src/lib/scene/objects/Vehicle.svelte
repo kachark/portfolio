@@ -8,6 +8,7 @@
   import { T, useTask } from '@threlte/core';
   import { onDestroy } from 'svelte';
   import { AdditiveBlending, Color, DoubleSide, ShaderMaterial } from 'three';
+  import { glow } from '../grade/glow';
   import {
     createEngineGlowTexture,
     createRamTextures,
@@ -180,7 +181,7 @@
     <T.MeshStandardMaterial color="#7c808e" roughness={0.28} metalness={0.78} />
   </T.Mesh>
   <!-- Subtle emissive inner throat core -->
-  <T.Mesh position={[-0.06, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+  <T.Mesh position={[-0.06, 0, 0]} rotation={[0, -Math.PI / 2, 0]} oncreate={glow}>
     <T.CircleGeometry args={[0.056, 24]} />
     <T.MeshStandardMaterial
       color="#9cd8ff"
@@ -191,7 +192,12 @@
     />
   </T.Mesh>
   <!-- Faint additive volumetric plume -->
-  <T.Mesh geometry={geos.mainPlume} position={[-0.19, 0, 0]} material={mainPlumeMat} />
+  <T.Mesh
+    geometry={geos.mainPlume}
+    position={[-0.19, 0, 0]}
+    material={mainPlumeMat}
+    oncreate={glow}
+  />
   <!-- Soft radial exit glow halo (visible cleanly from behind / far away) -->
   <T.Mesh position={[-0.22, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
     <T.PlaneGeometry args={[0.48, 0.48]} />
@@ -212,7 +218,7 @@
     <T.Mesh geometry={geos.auxNozzle}>
       <T.MeshStandardMaterial color="#3c3b45" roughness={0.35} metalness={0.72} />
     </T.Mesh>
-    <T.Mesh position={[-0.045, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+    <T.Mesh position={[-0.045, 0, 0]} rotation={[0, -Math.PI / 2, 0]} oncreate={glow}>
       <T.CircleGeometry args={[0.026, 18]} />
       <T.MeshStandardMaterial
         color="#a4dbff"
@@ -222,7 +228,12 @@
         toneMapped={false}
       />
     </T.Mesh>
-    <T.Mesh geometry={geos.auxPlume} position={[-0.135, 0, 0]} material={auxPlumeMat} />
+    <T.Mesh
+      geometry={geos.auxPlume}
+      position={[-0.135, 0, 0]}
+      material={auxPlumeMat}
+      oncreate={glow}
+    />
     <T.Mesh position={[-0.15, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
       <T.PlaneGeometry args={[0.24, 0.24]} />
       <T.MeshBasicMaterial

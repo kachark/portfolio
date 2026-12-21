@@ -13,6 +13,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { Entry } from '$lib/content/types';
+  import { glow } from '../grade/glow';
   import { ship } from '../hover.svelte';
   import { EMITTER_POSITION } from './layout';
 
@@ -90,18 +91,19 @@
     <T.CylinderGeometry args={[0.11, 0.13, 0.04, 48]} />
     <T.MeshStandardMaterial color="#2a2f37" roughness={0.35} metalness={0.85} />
   </T.Mesh>
-  <T.Mesh position.y={0.041} rotation.x={-Math.PI / 2}>
+  <T.Mesh position.y={0.041} rotation.x={-Math.PI / 2} oncreate={glow}>
     <T.CircleGeometry args={[0.07, 48]} />
     <T.MeshBasicMaterial {color} toneMapped={false} />
   </T.Mesh>
 
-  <!-- Projection: a soft beam widening up to the sheet -->
+  <!-- Projection: a soft beam widening up to the sheet. Faint: it is added in
+       linear light (see Grade.svelte), where small values read bright. -->
   <T.Mesh position.y={(LIFT + 0.04) / 2}>
     <T.CylinderGeometry args={[0.3, 0.06, LIFT - 0.04, 48, 1, true]} />
     <T.MeshBasicMaterial
       {color}
       transparent
-      opacity={0.05}
+      opacity={0.006}
       blending={AdditiveBlending}
       depthWrite={false}
       side={DoubleSide}

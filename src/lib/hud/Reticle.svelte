@@ -139,13 +139,13 @@
         </div>
         <div class={['tag', { below: box.below, left: box.left }]} style:--gap="{TAG_GAP}px">
           <p class="tgt">
-            {tgt}{#if state === 'lock'}<span> · {readout}</span>{/if}
+            {tgt}{#if state === 'lock'}<span>{` · ${readout}`}</span>{/if}
           </p>
           {#if state === 'acquire'}
             <p class="title">{entry.title}</p>
             <p class="tgt dim">
               {readout}{#if hint === fix.slug}<span class="cue">
-                  · {touch ? 'tap' : 'select'} to open
+                  {` · ${touch ? 'tap' : 'select'} to open`}
                 </span>{/if}
             </p>
             {#if touch}

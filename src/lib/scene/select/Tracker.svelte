@@ -15,8 +15,12 @@
   const PAD = 10;
   /** px, the smallest box. */
   const MIN = 44;
-  /** |NDC| inside which a target counts as well in view, for the hint. */
-  const SIGHT_EDGE = 0.6;
+  /**
+   * Where a target counts as well in view, for the first-visit hint: the
+   * clear middle of the window (NDC), between the manifest on the left and
+   * the badge and arm on the right, so the hint's tag covers neither.
+   */
+  const SIGHT = { x: 0.4, y: 0.55 };
 
   // Model bounds in each target's root frame. Rigid models are measured once;
   // instanced fleets (the swarm's craft) move inside the root, so they are
@@ -142,7 +146,7 @@
   function sight(cam: Camera) {
     for (const { slug, target } of outside()) {
       target.root.getWorldPosition(centre).project(cam);
-      if (centre.z < 1 && Math.abs(centre.x) < SIGHT_EDGE && Math.abs(centre.y) < SIGHT_EDGE) {
+      if (centre.z < 1 && Math.abs(centre.x) < SIGHT.x && Math.abs(centre.y) < SIGHT.y) {
         fixes.sighted = slug;
         return;
       }

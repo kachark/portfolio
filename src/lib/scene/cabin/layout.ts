@@ -4,8 +4,8 @@
  * outside the ship lies beyond WINDOW_Z.
  *
  * Seen from the camera: a window larger than the screen (its rim shows only
- * in the corners and at the sides), a curved commander's desk across the
- * bottom, a hologram manifest on the desk's left, a guitar figurine in the
+ * in the corners and at the sides), a sloping dash across the
+ * bottom, a hologram manifest on the left armrest, a guitar figurine in the
  * middle, polaroids taped to the inside of the glass, and a robotic arm on
  * the right of the frame that swings a hologram projector into view.
  */
@@ -18,22 +18,24 @@ export const WINDOW_RADIUS = 2.35;
 /** How deep the window's rim is (the tunnel through the hull). */
 export const WINDOW_DEPTH = 0.35;
 
-/** Desk top: a slab whose front edge bows toward the viewer. */
+/** Shelf surface, also the datum for the arm pedestal. */
 export const DESK_Y = -0.78;
-export const DESK_BACK_Z = -2.6;
-export const DESK_FRONT_Z = -1.0;
-export const DESK_HALF_WIDTH = 3.2;
+export const SHELF_FRONT = -2.22;
 
-/** Things on the desk: positions are where each sits on the desk top. */
-export const EMITTER_POSITION = new Vector3(-0.8, DESK_Y, -1.7);
-export const MUG_POSITION = new Vector3(-1.26, DESK_Y, -1.94);
-export const BOBBLEHEAD_POSITION = new Vector3(-0.23, DESK_Y, -2.04);
+/** Both armrests share the same nose profile. The puck sinks into its socket. */
+export const REST_X = 0.78;
+export const REST_Y = -0.535;
+export const REST_Z = -1.75;
+export const EMITTER_POSITION = new Vector3(-REST_X, REST_Y - 0.03, REST_Z);
+
+export const MUG_POSITION = new Vector3(0.52, DESK_Y, -2.41);
+export const BOBBLEHEAD_POSITION = new Vector3(-0.36, DESK_Y, -2.39);
 /**
  * The bobblehead's size relative to the figurine (FIGURINE_HEIGHT): a
  * collectible a little shorter than the guitar beside it.
  */
 export const BOBBLEHEAD_SCALE = 0.5;
-export const FIGURINE_POSITION = new Vector3(0.15, DESK_Y, -2.0);
+export const FIGURINE_POSITION = new Vector3(0.04, DESK_Y, -2.41);
 /** Figurine height, desk to headstock tip. */
 export const FIGURINE_HEIGHT = 0.42;
 
@@ -73,7 +75,7 @@ export const POLAROIDS: { label: string; position: Vector3; tilt: number; tape: 
 ];
 
 /**
- * The robotic arm: its shoulder on a pedestal at the desk's back right
+ * The robotic arm: its shoulder on a pedestal at the shelf's back right
  * corner, against the window frame. Stowed, it folds the projector back
  * beside the pedestal.
  */

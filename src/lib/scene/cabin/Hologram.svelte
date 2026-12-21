@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The manifest, projected from an emitter puck on the desk: a pale sheet of
+  // The manifest, projected from an emitter puck in the armrest: a pale sheet of
   // light with real (crisp, focusable) HTML on it. Hovering a row highlights
   // the matching object outside; choosing one selects it.
   //
@@ -27,8 +27,8 @@
     onselect: (slug: string) => void;
   } = $props();
 
-  const LIFT = 0.3; // top of the beam, where the sheet's bottom edge sits
-  const SCALE = 0.07;
+  const LIFT = 0.18; // top of the beam, where the sheet's bottom edge sits
+  const SCALE = 0.064;
   const UNIT = SCALE * 0.025; // scene units per css px of the sheet (Threlte <HTML transform>)
   const cursor = useCursor();
 

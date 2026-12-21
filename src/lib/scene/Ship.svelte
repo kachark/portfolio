@@ -1,7 +1,7 @@
 <script lang="ts">
   // The full-window 3D view from the commander's seat.
   import { Canvas } from '@threlte/core';
-  import { ACESFilmicToneMapping, SRGBColorSpace } from 'three';
+  import { NoToneMapping, SRGBColorSpace, WebGLRenderer } from 'three';
   import type { Entry } from '$lib/content/types';
   import World from './World.svelte';
   import type { PlanetParams } from './planet/params';
@@ -13,10 +13,21 @@
     onrelease: () => void;
     selected: string | null;
   } = $props();
+
+  // The grade (Grade.svelte) renders through its own multisampled HDR buffers
+  // and tone-maps in post: the canvas needs no antialiasing, depth or stencil.
+  const createRenderer = (canvas: HTMLCanvasElement) =>
+    new WebGLRenderer({
+      canvas,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance'
+    });
 </script>
 
 <div class="ship">
-  <Canvas dpr={[1, 2]} toneMapping={ACESFilmicToneMapping} colorSpace={SRGBColorSpace}>
+  <Canvas dpr={[1, 2]} {createRenderer} toneMapping={NoToneMapping} colorSpace={SRGBColorSpace}>
     <World {...props} />
   </Canvas>
 </div>

@@ -15,6 +15,7 @@ import {
   ShaderMaterial,
   type Object3D
 } from 'three';
+import { glow } from '../grade/glow';
 
 export interface Holo {
   surface: ShaderMaterial;
@@ -117,12 +118,14 @@ export function hologram(color: string, radius: number, reduced: boolean): Holo 
             o.material = clear ? faint : surface;
           }
           o.castShadow = o.receiveShadow = false;
+          glow(o);
           // Edges of an instanced part would draw once, at its origin.
           if (!o.userData.holoEdges && o.geometry && !(o instanceof InstancedMesh)) {
             const geometry = new EdgesGeometry(o.geometry, 28);
             const line = new LineSegments(geometry, edges);
             line.userData.holo = true;
             line.raycast = () => {};
+            glow(line);
             o.add(line);
             o.userData.holoEdges = true;
             made.push({ geometry });

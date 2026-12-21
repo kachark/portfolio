@@ -10,6 +10,7 @@
   import { T } from '@threlte/core';
   import { onDestroy } from 'svelte';
   import { BackSide, ExtrudeGeometry, Path, Shape } from 'three';
+  import { cabin } from '$lib/theme/tokens';
   import { DESK_Y, WINDOW_CENTER, WINDOW_DEPTH, WINDOW_RADIUS } from './layout';
 
   let { atmosphere = '#7fb2ff' }: { atmosphere?: string } = $props();
@@ -29,22 +30,24 @@
   onDestroy(() => wallGeometry.dispose());
 </script>
 
-<!-- Bulkhead plate, its face at the glass plane. -->
+<!-- Bulkhead plate, its face at the glass plane: soot-dark painted metal (DL-06).
+     Low metalness keeps the cold sky out of its reflections, as on the arm. -->
 <T.Mesh geometry={wallGeometry} position={[0, 0, WINDOW_CENTER.z - 0.05]}>
-  <T.MeshStandardMaterial color="#16191f" roughness={0.72} metalness={0.45} />
+  <T.MeshStandardMaterial color={cabin.soot} roughness={0.78} metalness={0.25} />
 </T.Mesh>
 
-<!-- The window's rim: a lip on the cabin side and a short tunnel through the hull. -->
+<!-- The window's rim: a walnut-dark machined lip on the cabin side, catching
+     the lamp, and a short umber tunnel through the hull. -->
 <T.Mesh position={[WINDOW_CENTER.x, WINDOW_CENTER.y, WINDOW_CENTER.z + 0.02]}>
   <T.TorusGeometry args={[WINDOW_RADIUS + 0.04, 0.07, 24, 160]} />
-  <T.MeshStandardMaterial color="#2a2f37" roughness={0.38} metalness={0.8} />
+  <T.MeshStandardMaterial color={cabin.walnut} roughness={0.46} metalness={0.4} />
 </T.Mesh>
 <T.Mesh
   position={[WINDOW_CENTER.x, WINDOW_CENTER.y, WINDOW_CENTER.z - WINDOW_DEPTH / 2]}
   rotation.x={Math.PI / 2}
 >
   <T.CylinderGeometry args={[WINDOW_RADIUS, WINDOW_RADIUS, WINDOW_DEPTH, 160, 1, true]} />
-  <T.MeshStandardMaterial color="#1b1f26" roughness={0.6} metalness={0.6} side={BackSide} />
+  <T.MeshStandardMaterial color={cabin.umber} roughness={0.66} metalness={0.35} side={BackSide} />
 </T.Mesh>
 
 <!-- Light through the glass: the planet's glow falling into the cabin. -->

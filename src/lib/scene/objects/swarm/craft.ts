@@ -12,6 +12,8 @@ import {
   Vector3
 } from 'three';
 import { prefersReducedMotion } from 'svelte/motion';
+import { cabin } from '$lib/theme/tokens';
+import { glow } from '../../grade/glow';
 import { fleetColor } from './fleetColor';
 import { NOZZLE, lensGeometry, podGeometry } from './pod';
 import { propagate, zeroState, type Vec3 } from './cw';
@@ -30,6 +32,9 @@ const LENS_BURN = 1.85;
 const FLICKER = 0.09;
 const FLICKER_RATE = 60;
 
+/** Exhaust heat at the nozzle: sodium light run hot, most of the way to white. */
+const THROAT = new Color(cabin.sodium).lerp(new Color(1, 1, 1), 0.55);
+
 // A tapered exhaust with a white-hot throat, fading to black (additive).
 function plumeGeometry() {
   const g = new CylinderGeometry(0.034, 0, 1, 10, 1, true)
@@ -37,7 +42,8 @@ function plumeGeometry() {
     .rotateZ(-Math.PI / 2);
   const colors = [];
   for (let i = 0; i < g.attributes.position.count; i++) {
-    colors.push(...(g.attributes.position.getX(i) > -0.5 ? [1, 0.77, 0.49] : [0, 0, 0]));
+    const hot = g.attributes.position.getX(i) > -0.5;
+    colors.push(...(hot ? THROAT.toArray() : [0, 0, 0]));
   }
   g.setAttribute('color', new Float32BufferAttribute(colors, 3));
   return g;
@@ -77,6 +83,8 @@ export function createFleet() {
     mesh.frustumCulled = false;
     group.add(mesh);
   }
+  glow(eye);
+  glow(plume);
 
   const pose = new Object3D();
   const turn = new Object3D();

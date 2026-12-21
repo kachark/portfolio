@@ -7,6 +7,7 @@
   import Cabin from './cabin/Cabin.svelte';
   import CameraRig from './cabin/CameraRig.svelte';
   import Drifters from './Drifters.svelte';
+  import Grade from './Grade.svelte';
   import Lights from './Lights.svelte';
   import Planet from './planet/Planet.svelte';
   import Starfield from './planet/Starfield.svelte';
@@ -47,6 +48,7 @@
 </script>
 
 <CameraRig focused={!!selected} />
+<Grade />
 
 <Lights atmosphere={planet.atmosphere} />
 <Starfield />

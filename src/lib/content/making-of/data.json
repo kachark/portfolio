@@ -4,18 +4,22 @@
       "name": "lead",
       "tool": "Claude Code",
       "work": [],
-      "scale": "~103M tokens"
+      "scale": "~120M tokens"
     },
     {
       "name": "planet",
       "tool": "Codex",
-      "work": ["Procedural seeded planet + atmosphere + framing"],
+      "work": [
+        "Procedural seeded planet + atmosphere + framing"
+      ],
       "scale": "~1.0M tokens"
     },
     {
       "name": "models",
       "tool": "Antigravity",
-      "work": ["Satellite and stealth vehicle built in code"],
+      "work": [
+        "Satellite and stealth vehicle built in code"
+      ],
       "scale": "~190 steps"
     },
     {
@@ -30,13 +34,17 @@
     {
       "name": "arm",
       "tool": "Codex",
-      "work": ["Robotic arm + display panel"],
+      "work": [
+        "Robotic arm + display panel"
+      ],
       "scale": "~1.8M tokens"
     },
     {
       "name": "desk",
       "tool": "Antigravity",
-      "work": ["Guitar figurine + polaroids"],
+      "work": [
+        "Guitar figurine + polaroids"
+      ],
       "scale": "~100 steps"
     },
     {
@@ -51,7 +59,9 @@
     {
       "name": "poodle",
       "tool": "Codex",
-      "work": ["Lost poodle in a space suit"],
+      "work": [
+        "Lost poodle in a space suit"
+      ],
       "scale": "~1.1M tokens"
     },
     {
@@ -61,7 +71,7 @@
         "Swarm craft as real spacecraft",
         "Round 2: swarm craft distinct from the satellite"
       ],
-      "scale": "~11M tokens"
+      "scale": "~15M tokens"
     },
     {
       "name": "bobble",
@@ -76,23 +86,35 @@
     {
       "name": "review",
       "tool": "Claude Code",
-      "work": ["Read-only code and craft review of the redesign"],
+      "work": [
+        "Read-only code and craft review of the redesign"
+      ],
       "scale": "n/a"
     },
     {
       "name": "polish",
       "tool": "Claude Code",
-      "work": ["Review fixes + open-entry composition"],
-      "scale": "<100k tokens"
+      "work": [
+        "Review fixes + open-entry composition"
+      ],
+      "scale": "~18M tokens"
+    },
+    {
+      "name": "story",
+      "tool": "Claude Code",
+      "work": [
+        "Behind-the-scenes page /making-of"
+      ],
+      "scale": "~5M tokens"
     }
   ],
   "counts": {
     "tasks": "about 15",
-    "notes": "about 45",
-    "problems": "about 30",
+    "notes": "about 50",
+    "problems": "about 35",
     "reviewFindings": "about 20"
   },
-  "commits": "about 45",
+  "commits": "about 60",
   "merges": [
     {
       "date": "2026-12-20",
@@ -137,6 +159,22 @@
     {
       "date": "2026-12-20",
       "subject": "Merge redesign/scan: select, scan, act"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/fleet: ceramic pod swarm craft and varied orbits"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/bobble: coffee mug with steam"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/polish: review fixes and open-entry composition"
+    },
+    {
+      "date": "2026-12-20",
+      "subject": "Merge redesign/story: behind-the-scenes page (/making-of)"
     }
   ]
 }

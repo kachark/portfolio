@@ -338,7 +338,7 @@
 
 {#if tagOn}
   <!-- Comms tag: an incoming-message flicker above the swarm. -->
-  <HTML position={[0, 1.52, 0]} center pointerEvents="none">
+  <HTML position={[0, 1.38, 0]} center pointerEvents="none">
     <p class="label comms" aria-hidden="true">
       <span class="dot"></span>Performing maneuver
     </p>
@@ -347,6 +347,8 @@
 
 <style>
   .comms {
+    /* Keep a screen-space gap over the uppermost pod at cabin distance. */
+    translate: 0 -2.25rem;
     margin: 0;
     display: flex;
     align-items: center;

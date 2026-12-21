@@ -12,6 +12,7 @@
   import Arm from '$lib/scene/cabin/Arm.svelte';
   import Bobblehead from '$lib/scene/cabin/Bobblehead.svelte';
   import Figurine from '$lib/scene/cabin/Figurine.svelte';
+  import Mug from '$lib/scene/cabin/Mug.svelte';
   import Polaroid from '$lib/scene/cabin/Polaroid.svelte';
   import { ARM_BASE, BOBBLEHEAD_SCALE, FIGURINE_HEIGHT } from '$lib/scene/cabin/layout';
 
@@ -35,6 +36,9 @@
   /** Bobblehead framing: magnified to fill the view, standing on the floor of it. */
   const BOBBLE_ZOOM = 2.46 / (FIGURINE_HEIGHT * BOBBLEHEAD_SCALE);
   const BOBBLE_FLOOR = -1.39;
+  /** Mug framing: magnified to fill the view. */
+  const MUG_ZOOM = 6;
+  const MUG_FLOOR = -1.28;
   /** Orbit controls sweep a far larger radius than the cabin's head sway. */
   const BOBBLE_RESPONSE = 0.55;
 </script>
@@ -46,6 +50,11 @@
 <Stars radius={400} depth={200} count={2000} factor={6} saturation={0} fade />
 {#if showPlanet}<Planet params={planet} />{/if}
 {#if spec}<spec.component />{/if}
+{#if item === 'mug'}
+  <T.Group scale={MUG_ZOOM} position.y={MUG_FLOOR} rotation.y={-0.22}>
+    <Mug />
+  </T.Group>
+{/if}
 {#if item === 'bobblehead'}
   <T.Group scale={BOBBLE_ZOOM} position.y={BOBBLE_FLOOR}>
     <Bobblehead response={BOBBLE_RESPONSE} />

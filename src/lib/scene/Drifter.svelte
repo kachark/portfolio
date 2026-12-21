@@ -91,7 +91,6 @@
   const ahead = new V3();
   const heading = new Quaternion();
   const bank = new Quaternion();
-  $effect(() => void group.scale.setScalar(path.scale ?? 1));
 
   useTask((delta) => {
     if (selected !== wasSelected) {
@@ -99,7 +98,7 @@
       const inView = ndc.z < 1 && Math.abs(ndc.x) < VIEW_EDGE && Math.abs(ndc.y) < VIEW_EDGE;
       acquired = selected && inView;
       // Out of view with nowhere to stop in view: ask to be flown in.
-      if (selected && !inView && path.stop === undefined) onhail?.();
+      if (selected && !inView && (path.stop === undefined || progress >= path.stop)) onhail?.();
       wasSelected = selected;
     }
 
@@ -132,8 +131,11 @@
       group.rotation.z += path.spin.z * tumble;
     }
 
+    const scale =
+      path.curve instanceof SwarmOrbit ? path.curve.scaleAt(group.position.z) : (path.scale ?? 1);
+    group.scale.setScalar(scale);
     // Grow the target with distance so far-off flyers stay clickable.
-    const reach = Math.max(1, -group.position.z / HIT_FAR) / (path.scale ?? 1);
+    const reach = Math.max(1, -group.position.z / HIT_FAR) / scale;
     hit.scale.setScalar(spec.radius * HIT_PAD * reach);
     if (progress >= 1 && !selected) ondone();
   });
@@ -152,7 +154,9 @@
 </script>
 
 {#if path.curve instanceof SwarmOrbit}
-  <OrbitLine position={group.position} color={orbitColor} />
+  {#key path.curve}
+    <OrbitLine orbit={path.curve} position={group.position} color={orbitColor} />
+  {/key}
 {/if}
 <T is={group}>
   <T is={body}><spec.component /></T>

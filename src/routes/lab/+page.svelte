@@ -1,5 +1,5 @@
 <script lang="ts">
-  // /lab?object=satellite | /lab?planet=1234 | /lab?item=bobblehead|figurine|polaroid|arm
+  // /lab?object=satellite | /lab?planet=1234 | /lab?item=mug|bobblehead|figurine|polaroid|arm
   // Inspect one object (orbit controls, real scene lights) or the planet.
   import { Canvas } from '@threlte/core';
   import { ACESFilmicToneMapping } from 'three';
@@ -9,7 +9,7 @@
   import { planetFromSeed } from '$lib/scene/planet/params';
   import Scene from './Scene.svelte';
 
-  const ITEMS = ['bobblehead', 'figurine', 'polaroid', 'arm'];
+  const ITEMS = ['mug', 'bobblehead', 'figurine', 'polaroid', 'arm'];
 
   const objectParam = $derived(page.url.searchParams.get('object'));
   const objectId = $derived(isObjectId(objectParam) ? objectParam : null);

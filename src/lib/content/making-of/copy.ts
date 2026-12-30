@@ -163,7 +163,7 @@ export const process = {
   label: 'How we worked',
   title: 'Goals, not step lists',
   intro:
-    'I applied the ideas of an “unhobbling” agent harness I use at work. The point is to treat agents as capable partners: tell them what done looks like, give them a way to push back, and check the result once, properly.',
+    'I applied the ideas of an “unhobbling” agent harness. The point is to treat agents as capable partners: tell them what done looks like, give them a way to push back, and check the result once, properly.',
   principles: [
     {
       name: 'Goals and completion criteria',

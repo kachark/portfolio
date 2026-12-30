@@ -11,3 +11,9 @@ vite.config.ts.timestamp-*
 
 # local agent coordination (sqlite, usage logs)
 /.agents
+
+# Playwright output
+/test-results
+
+# Notes about one machine
+/CLAUDE.local.md

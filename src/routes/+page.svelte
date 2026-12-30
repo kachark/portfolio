@@ -17,7 +17,6 @@
   import ReadingPanel from '$lib/hud/ReadingPanel.svelte';
   import Reticle from '$lib/hud/Reticle.svelte';
   import { remember, visit } from '$lib/hud/visit.svelte';
-  import CabinLink from '$lib/making-of/CabinLink.svelte';
   import { entries, getEntry } from '$lib/content';
   import type ShipComponent from '$lib/scene/Ship.svelte';
   import { planetFromSeed, randomSeed } from '$lib/scene/planet/params';
@@ -141,6 +140,8 @@
 
   /** Where the reading panel sits, for the reticle to keep clear of. */
   let cover = $state<Rect | null>(null);
+  /** px the phone masthead takes off the top of the view, likewise. */
+  let head = $state(0);
 
   // Polite announcements for screen readers as targets lock and release.
   let announcement = $state('');
@@ -157,12 +158,13 @@
 
 {#if Ship}
   <Ship {planet} {entries} onselect={open} onrelease={release} selected={openSlug ?? null} />
-  <Identity {designation} />
+  <Identity {designation} bind:head />
   <Reticle
     acquired={fixes.acquired}
     locked={fixes.locked}
     {entries}
     {cover}
+    {head}
     {hint}
     touch={selection.input === 'touch'}
     onopen={open}
@@ -213,7 +215,6 @@
     {/if}
   </main>
 {/if}
-<CabinLink />
 
 <style>
   main {
@@ -303,7 +304,8 @@
     }
     main {
       align-content: start;
-      padding-top: var(--space-5);
+      /* Clear of the masthead. */
+      padding-top: calc(var(--space-6) + var(--space-5));
     }
   }
 </style>

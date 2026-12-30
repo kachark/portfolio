@@ -19,6 +19,7 @@
     locked,
     entries,
     cover,
+    head,
     hint,
     touch,
     onopen
@@ -28,6 +29,8 @@
     entries: Entry[];
     /** The reading panel, if open: targets behind it count as out of view. */
     cover: Rect | null;
+    /** px the phone masthead takes off the top of the view (0 elsewhere). */
+    head: number;
     /** A target tagged for the first-visit hint ("select to open"). */
     hint: string | null;
     /** Touch input: the acquire tag carries an Open button. */
@@ -47,7 +50,12 @@
   let width = $state(0);
   let height = $state(0);
   const view = $derived({ x: width / 2, y: height / 2 });
-  const safe = $derived<Safe>({ left: RIM, top: RIM, right: width - RIM, bottom: height - RIM });
+  const safe = $derived<Safe>({
+    left: RIM,
+    top: head + RIM,
+    right: width - RIM,
+    bottom: height - RIM
+  });
   /** The panel grown by the rim: markers and brackets stay this far off it. */
   const covered = $derived<Safe | null>(
     cover && {
@@ -158,7 +166,16 @@
       </div>
     {:else if edge}
       <div
-        class={['edge', state, { right: edge.right, low: edge.low, lost: !fix.present }]}
+        class={[
+          'edge',
+          state,
+          {
+            right: edge.right,
+            low: edge.low,
+            lost: !fix.present,
+            unplaced: edge.angle === null
+          }
+        ]}
         style:transform="translate({edge.x}px, {edge.y}px)"
         transition:fade={{ duration: 200 }}
       >
@@ -345,6 +362,12 @@
     padding: 0.35rem 0.5rem;
     background: rgb(0 0 0 / 0.72);
     backdrop-filter: blur(6px);
+  }
+  /* No bearing yet: top centre, where a narrow window needs the label centred to fit. */
+  @media (max-width: 43.75rem) {
+    .edge.unplaced {
+      translate: -50% -50%;
+    }
   }
   .edge.acquire {
     opacity: 0.75;

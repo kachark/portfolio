@@ -2,7 +2,7 @@
   // Scene lighting, shared by the porthole and the lab so models are judged
   // under the real light. Sun from behind → rim-lit silhouettes. Planet-shine,
   // tinted by the atmosphere, comes up from the planet and keeps the shadow
-  // side readable against dark space: silhouettes, not holes. DL-06: the
+  // side readable against dark space: silhouettes, not holes. The
   // void's light is cold, the cabin's own is warm.
   import { T } from '@threlte/core';
   import { Color } from 'three';

@@ -1,7 +1,7 @@
 /**
  * Every sentence on /making-of, in one place so Koray can edit the page
- * without touching a component. Written in his voice from the lead's dossier
- * (.agents/briefs/making-of-dossier.md); numbers come rounded from data.json.
+ * without touching a component. Written in his voice; numbers come
+ * rounded from data.json.
  * Search for TODO(koray) to find what still needs his check.
  */
 
@@ -114,7 +114,7 @@ export const design = {
       'So the lead went back to first principles, like a production designer: value structure before hue, because the planet must be the brightest thing on screen. Then it asked me four questions. My answers: lived-in warmth; warm materials against a cold void; accents taken from the planet; Alien and Andor as the anchor.'
     ]
   },
-  /** From the lead's design board (DL-03); the porcelain itself had no fixed value. */
+  /** The palette Koray turned down; the porcelain itself had no fixed value. */
   rejectedSwatches: [
     { name: 'signal', hex: '#e2531b' },
     { name: 'deep holo', hex: '#0e7c93' }

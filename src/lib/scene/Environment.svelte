@@ -2,8 +2,8 @@
   // A dim procedural environment for reflections. Metal shows little but what
   // it reflects; with nothing to reflect it renders black against black space.
   // This one is what a craft out here would actually see: dark sky above, the
-  // planet's glow below, the sun, and behind the viewer the lit cabin (DL-06:
-  // a warm room in a cold void), so metal near the glass reflects the room.
+  // planet's glow below, the sun, and behind the viewer the lit cabin
+  // (a warm room in a cold void), so metal near the glass reflects the room.
   import { useThrelte } from '@threlte/core';
   import {
     CanvasTexture,

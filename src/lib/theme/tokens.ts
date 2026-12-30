@@ -1,5 +1,5 @@
 /**
- * The cabin palette (design board DL-06, "a warm room in a cold void").
+ * The cabin palette ("a warm room in a cold void").
  * One source for CSS (see app.css custom properties) and three.js materials.
  * Values were chosen in OKLCH (noted per token) and are stored as sRGB hex,
  * which both CSS and three.Color accept.

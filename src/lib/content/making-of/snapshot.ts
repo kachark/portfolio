@@ -1,7 +1,6 @@
 /**
- * The team's rounded numbers, exported from the coordination database by
- * .agents/export-making-of.py. Typed here so the page fails to build if the
- * export's shape drifts.
+ * The team's rounded numbers, exported from the coordination database.
+ * Typed here so the page fails to build if the export's shape drifts.
  */
 import data from './data.json';
 

@@ -30,7 +30,7 @@
   onDestroy(() => wallGeometry.dispose());
 </script>
 
-<!-- Bulkhead plate, its face at the glass plane: soot-dark painted metal (DL-06).
+<!-- Bulkhead plate, its face at the glass plane: soot-dark painted metal.
      Low metalness keeps the cold sky out of its reflections, as on the arm. -->
 <T.Mesh geometry={wallGeometry} position={[0, 0, WINDOW_CENTER.z - 0.05]}>
   <T.MeshStandardMaterial color={cabin.soot} roughness={0.78} metalness={0.25} />

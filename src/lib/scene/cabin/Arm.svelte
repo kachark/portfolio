@@ -89,7 +89,7 @@
     { running: () => progress !== (open ? 1 : 0) }
   );
 
-  // Warm machined finishes (DL-06): gunmetal links, umber gaskets, brass trim.
+  // Warm machined finishes: gunmetal links, umber gaskets, brass trim.
   // Low metalness keeps the cold sky out of the reflections, so they stay warm.
   function finish(color: string, metalness: number, roughness: number) {
     return new MeshStandardMaterial({

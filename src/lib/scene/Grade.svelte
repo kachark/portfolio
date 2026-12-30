@@ -28,7 +28,7 @@
   /** The void's cold: the starfield's blue-white. */
   const STARLIGHT = '#d4e3ff';
   /**
-   * DL-06 in the grade: the room's warmth settles in the shadows, the void's
+   * A warm room in a cold void: the room's warmth settles in the shadows, the void's
    * cold in the highlights. Small amounts: a hue bias, never a colour cast.
    */
   const FILM = {

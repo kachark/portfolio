@@ -15,5 +15,6 @@ vite.config.ts.timestamp-*
 # Playwright output
 /test-results
 
-# Notes about one machine
+# Working notes, and notes about one machine
+/STATUS.md
 /CLAUDE.local.md

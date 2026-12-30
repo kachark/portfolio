@@ -5,7 +5,7 @@ const BASE_PATH = '/portfolio';
 
 export default defineConfig({
   webServer: {
-    command: 'npm run build && npm run preview',
+    command: 'pnpm build && pnpm preview',
     env: { BASE_PATH },
     url: `http://localhost:4173${BASE_PATH}/manifest`
   },

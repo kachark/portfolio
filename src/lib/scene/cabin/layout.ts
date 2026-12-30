@@ -12,7 +12,7 @@
 import { Euler, Vector3 } from 'three';
 
 /** The glass, and the bulkhead around it. */
-export const WINDOW_Z = -3;
+const WINDOW_Z = -3;
 export const WINDOW_CENTER = new Vector3(0, 0.3, WINDOW_Z);
 export const WINDOW_RADIUS = 2.35;
 /** How deep the window's rim is (the tunnel through the hull). */

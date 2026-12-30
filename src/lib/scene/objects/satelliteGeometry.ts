@@ -577,29 +577,3 @@ export function createThrusterBellGeometry(
   geo.computeVertexNormals();
   return geo;
 }
-
-/**
- * Returns position, quaternion-friendly Euler, and length for a straight strut
- * connecting two 3D points. Useful for clean dish tripods, yokes, and booms.
- */
-export interface StrutTransform {
-  position: [number, number, number];
-  rotation: [number, number, number];
-  length: number;
-}
-
-export function strutBetween(
-  a: [number, number, number],
-  b: [number, number, number]
-): StrutTransform {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const dz = b[2] - a[2];
-  const length = Math.hypot(dx, dy, dz);
-  const mid: [number, number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-  // Default CylinderGeometry aligns with +Y. Compute yaw/pitch to align +Y with (dx, dy, dz).
-  const horiz = Math.hypot(dx, dz);
-  const rx = Math.atan2(horiz, dy);
-  const ry = Math.atan2(dx, dz);
-  return { position: mid, rotation: [rx, ry, 0], length };
-}

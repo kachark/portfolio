@@ -1,7 +1,7 @@
 /**
  * Procedural three.js geometries and PBR canvas textures for the desk guitar
- * figurine. Inspired by a carved-top, double-cutaway charcoal flame guitar,
- * with a generic symmetric 3+3 headstock and no trademarked inlays or logos.
+ * figurine: a carved-top double-cutaway in charcoal flame, with a symmetric 3+3
+ * headstock.
  */
 import {
   BufferAttribute,
@@ -22,8 +22,8 @@ import {
 } from 'three';
 
 // Shared dimensional constants (guitar-local space: bottom rim at y=0, front +Z).
-export const GUITAR_BODY_TOP_RIM_Z = 0.014;
-export const GUITAR_BODY_PEAK_Z = 0.0202;
+const GUITAR_BODY_TOP_RIM_Z = 0.014;
+const GUITAR_BODY_PEAK_Z = 0.0202;
 export const GUITAR_SCALE = 0.262;
 export const GUITAR_BRIDGE_Y = 0.064;
 export const GUITAR_NUT_Y = GUITAR_BRIDGE_Y + GUITAR_SCALE; // 0.326
@@ -69,7 +69,7 @@ function fbm(x: number, y: number, octaves = 4): number {
  * Classic offset double-cutaway outline (in XY, bottom edge at y = 0).
  * Slightly longer bass (-X) horn than treble (+X) horn.
  */
-export function createBodyOutlineShape(): Shape {
+function createBodyOutlineShape(): Shape {
   const s = new Shape();
   // Start at bottom tail center, go counter-clockwise around treble (+X) side first
   s.moveTo(0, 0);
@@ -350,9 +350,8 @@ export function createBindingGeometry(perimSegments = 180): BufferGeometry {
 }
 
 /**
- * Generic symmetric 3+3 headstock outline (in headstock-local XY with nut edge at y = 0).
- * Deliberately balanced and generic: clean tapered sides, softly squared shoulders,
- * and a gentle classic arched crown (distinct from any trademarked silhouette).
+ * Symmetric 3+3 headstock outline (in headstock-local XY with nut edge at y = 0).
+ * Clean tapered sides, softly squared shoulders and a gentle arched crown.
  */
 export function createHeadstockGeometry(thickness = 0.0064): BufferGeometry {
   const s = new Shape();
@@ -692,7 +691,7 @@ export interface TextureBundle {
 }
 
 /**
- * Bookmatched charcoal / black flame maple finish inspired by the reference photo:
+ * Bookmatched charcoal / black flame maple finish:
  * deep smoky graphite center, glossy jet-black edges, subtle horizontal chevron
  * tiger-stripe flame curling symmetrically across the center seam.
  */

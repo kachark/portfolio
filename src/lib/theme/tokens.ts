@@ -35,14 +35,14 @@ export const dataColor: Record<PlanetKind, string> = {
 };
 
 /** Data colour where no planet is in view yet (the lo-fi page, /manifest). */
-export const DEFAULT_DATA_COLOR = dataColor['gas-giant'];
+const DEFAULT_DATA_COLOR = dataColor['gas-giant'];
 
 /**
  * The site's CSS custom properties, from the tokens above: the page's colours
  * come from here, not from app.css. Injected on :root by routes/+layout.svelte;
  * the ship overrides --data with the planet's own data colour.
  */
-export const cssVariables: Record<`--${string}`, string> = {
+const cssVariables: Record<`--${string}`, string> = {
   '--bg': cabin.soot,
   '--surface': cabin.umber,
   '--line': cabin.seam,

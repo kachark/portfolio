@@ -23,7 +23,7 @@ import {
 export type P2 = [number, number];
 
 /** Nimble craft and heavy ones that cost three times as much to move. */
-export const SANDBOX_CLASSES: readonly AgentClass[] = [
+const SANDBOX_CLASSES: readonly AgentClass[] = [
   { count: 5, size: 1, weight: 1, transfer: 7 },
   { count: 3, size: 1.7, weight: 3, transfer: 8.5 }
 ];

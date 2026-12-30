@@ -32,7 +32,7 @@ export interface AgentClass {
 }
 
 /** The porthole fleet: a few nimble craft and a few heavy ones. */
-export const CLASSES: readonly AgentClass[] = [
+const CLASSES: readonly AgentClass[] = [
   { count: 4, size: 1, weight: 1, transfer: 7.5 },
   { count: 3, size: 1.9, weight: 2.2, transfer: 9.5 }
 ];
@@ -189,7 +189,7 @@ export const holdAt =
   };
 
 /** Weighted two-impulse Δv to leave `dep` and arrive matched with `target`. */
-export function transferTo(agent: Agent, dep: State, target: Target, tAssign: number): Transfer {
+function transferTo(agent: Agent, dep: State, target: Target, tAssign: number): Transfer {
   const arrive = target(tAssign + agent.transfer);
   const v0 = transferVelocity(dep.r, arrive.r, N, agent.transfer);
   const end = propagate({ r: dep.r, v: v0 }, N, agent.transfer);

@@ -140,7 +140,7 @@ class FacetBuilder {
 /**
  * Double-walled parabolic Rao rocket nozzle pointing along -X from throat (x=0).
  */
-export function createOrbitalNozzleGeometry(
+function createOrbitalNozzleGeometry(
   throatR: number,
   exitR: number,
   length: number,
@@ -173,7 +173,7 @@ export function createOrbitalNozzleGeometry(
  * Open tapered exhaust plume shell extending from x=0 to x=-length along -X.
  * UVs: u = around circumference, v = 0 at exit → 1 at tip.
  */
-export function createPlumeGeometry(
+function createPlumeGeometry(
   baseR: number,
   tipR: number,
   length: number,

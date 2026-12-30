@@ -189,7 +189,7 @@ export function createPoodle() {
   };
 }
 
-export function createPoodleHead() {
+function createPoodleHead() {
   const head = new Group();
   const coat = new MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#160b06' });
   const gloss = new MeshStandardMaterial({ vertexColors: true, roughness: 0.24 });

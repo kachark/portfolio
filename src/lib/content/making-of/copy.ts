@@ -79,8 +79,7 @@ export const scene = {
       code: 'L4',
       name: 'The cabin',
       body: [
-        'A full-window porthole and a commander’s desk: polaroids taped to the glass (Switzerland, London, New York, Boston), a guitar figurine, a vinyl-toy poodle bobblehead on spring physics, and a coffee mug.',
-        'The guitar is generic and only PRS-inspired: no trademarked inlays, no headstock copy.'
+        'A full-window porthole and a desk: polaroids taped to the glass (Switzerland, London, New York, Boston), a guitar figurine, a vinyl-toy poodle bobblehead on spring physics, and a coffee mug.'
       ]
     },
     {
@@ -241,9 +240,9 @@ export const rounds = {
       changed: 'The porthole became the whole window, with the desk and arm around it.'
     },
     {
-      said: 'Guitars should not float in space, and should be generic shapes, not exact copies.',
+      said: 'Guitars should not float in space.',
       verbatim: false,
-      changed: 'A PRS-inspired figurine on the desk, with no trademarked details.'
+      changed: 'The guitar became a figurine on the desk.'
     },
     {
       said: 'the stars are not filling the scene',

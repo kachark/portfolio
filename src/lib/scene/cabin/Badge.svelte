@@ -63,7 +63,7 @@
     }
     ctx.fillStyle = cabin.parchment;
     ctx.font = 'bold 42px monospace';
-    ctx.fillText('CREW · CMDR · 001', 138, 65, 457);
+    ctx.fillText('CREW · 001', 138, 65, 457);
     ctx.fillStyle = cabin.ash;
     ctx.fillRect(24, 120, 450, 422);
     if (image) ctx.drawImage(image, 0, 12, image.naturalWidth, 450, 24, 120, 450, 422);

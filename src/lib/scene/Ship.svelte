@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The full-window 3D view from the commander's seat.
+  // The full-window 3D view from the pilot's seat.
   import { Canvas } from '@threlte/core';
   import { NoToneMapping, SRGBColorSpace, WebGLRenderer } from 'three';
   import type { Entry } from '$lib/content/types';

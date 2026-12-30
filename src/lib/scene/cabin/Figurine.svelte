@@ -3,8 +3,6 @@
   // Contract: renders standing on the desk with its base at the origin (y=0),
   // about FIGURINE_HEIGHT tall, front facing +Z (toward the viewer).
   // Lit materials only; no lights of its own.
-  // Generic original double-cutaway design (no trademarked inlays, headstock
-  // outline, or logos).
   import { T } from '@threlte/core';
   import { Euler, Quaternion, Vector3 } from 'three';
   import { FIGURINE_HEIGHT } from './layout';
@@ -96,7 +94,7 @@
     return { n, y, width: width - 0.0006 };
   });
 
-  // Plain pearloid dot inlays (no trademarked bird shapes)
+  // Plain pearloid dot inlays
   const DOT_FRETS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
   const dots: { x: number; y: number; r: number }[] = [];
   for (const n of DOT_FRETS) {
@@ -310,7 +308,7 @@
       <T.MeshStandardMaterial color="#e5dac0" roughness={0.42} metalness={0.02} />
     </T.Mesh>
 
-    <!-- Generic symmetric 3+3 headstock (natural wood, tilted back) -->
+    <!-- Symmetric 3+3 headstock (natural wood, tilted back) -->
     <T.Group position={[0, GUITAR_NUT_Y, 0.0235]} rotation.x={-GUITAR_HEADSTOCK_ANGLE}>
       <T.Mesh geometry={headstockGeo}>
         <T.MeshPhysicalMaterial
